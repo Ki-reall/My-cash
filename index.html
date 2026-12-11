@@ -106,6 +106,9 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0;fo
 </style>
 </head>
 <body>
+<div id="splash" style="position:fixed;inset:0;z-index:100;background:#fefefe;display:grid;place-items:center;transition:opacity .25s">
+  <img src="assets/splash.jpg" alt="" width="128" height="128" style="width:128px;height:128px">
+</div>
 <div class="app" id="app">
 
   <!-- main -->
@@ -446,7 +449,7 @@ const L={
     language:'Language',reset:'Reset data',catName:'Category name',resetTitle:'Reset all data?',
     resetText:'All your transactions will be deleted for good. This can’t be undone.',yesReset:'Yes, reset',no:'No',
     months:['January','February','March','April','May','June','July','August','September','October','November','December'],
-    date:(d,m)=>d+' '+m, cur:{RSD:'Serbian dinar',RUB:'Russian ruble',EUR:'Euro',USD:'US dollar'}},
+    date:(d,m)=>d+' '+m, cur:{RSD:'Serbian dinar',RUB:'Russian ruble',EUR:'Euro',USD:'US dollar',KZT:'Kazakhstani tenge'}},
   ru:{sync:'Синхронизация с GitHub',token:'Токен доступа',repoLab:'Репозиторий',fileLab:'Файл данных',syncSave:'Сохранить и синхронизировать',syncOff:'Выкл.',syncOk:'Синхронизировано',syncErr:'Ошибка',syncing:'Синхронизация…',syncHint:'Токен хранится только на этом телефоне. Используйте fine-grained токен с доступом Contents: read and write только к этому репозиторию.',disconnect:'Отключить',syncAuth:'Токен не принят — проверьте его и доступ к репозиторию',syncNet:'Нет связи — изменения сохранены на телефоне и отправятся позже',segInc:'Доходы',segExp:'Расходы',incCats:'Категории доходов',expCats:'Категории расходов',newCat:'Новая категория',editCat:'Изменить категорию',catNameLab:'Эмодзи и название',catNm:'Название',subcats:'Подкатегории',addSub:'Добавить подкатегорию',save:'Сохранить',delCat:'Удалить категорию',delTitle:'Удалить категорию?',delText:'В прошлых операциях её название и эмодзи сохранятся.',yesDel:'Да, удалить',uncat:'Без категории',noMonth:'Нет транзакций в этом месяце',adjTitle:'Баланс',adjLabel:'Корректировка баланса',adjHint:'Изменение баланса здесь не отобразится в операциях',apply:'Применить',month:'Месяц',name:'Русский',balance:'Мой баланс',incomes:'Доходы',spending:'Расходы',income:'Доход',expense:'Расход',noData:'Пока нет данных',
     noDataText:'Добавьте первую операцию, чтобы начать\nотслеживать доходы и расходы',amount:'Сумма',category:'Категория',tapSelect:'Выбрать',
     additional:'Дополнительно',today:'Сегодня',note:'Заметка',add:'Добавить',done:'Готово',settings:'Настройки',categories:'Категории',currency:'Валюта',
@@ -454,7 +457,7 @@ const L={
     resetText:'Все ваши операции будут удалены навсегда. Отменить это действие нельзя.',yesReset:'Да, сбросить',no:'Нет',
     months:['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'],
     wheel:['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'],
-    date:(d,m)=>d+' '+m, cur:{RSD:'Сербский динар',RUB:'Российский рубль',EUR:'Евро',USD:'Доллар США'}},
+    date:(d,m)=>d+' '+m, cur:{RSD:'Сербский динар',RUB:'Российский рубль',EUR:'Евро',USD:'Доллар США',KZT:'Казахстанский тенге'}},
   sr:{sync:'GitHub sinhronizacija',token:'Pristupni token',repoLab:'Repozitorijum',fileLab:'Fajl sa podacima',syncSave:'Sačuvaj i sinhronizuj',syncOff:'Isključeno',syncOk:'Sinhronizovano',syncErr:'Greška',syncing:'Sinhronizacija…',syncHint:'Token ostaje samo na ovom telefonu. Koristite fine-grained token sa pristupom Contents: read and write samo za ovaj repozitorijum.',disconnect:'Isključi',syncAuth:'Token nije prihvaćen — proverite ga i pristup repozitorijumu',syncNet:'Nema veze — izmene su sačuvane na telefonu i biće poslate kasnije',segInc:'Prihodi',segExp:'Rashodi',incCats:'Kategorije prihoda',expCats:'Kategorije rashoda',newCat:'Nova kategorija',editCat:'Izmeni kategoriju',catNameLab:'Emodži i naziv',catNm:'Naziv',subcats:'Potkategorije',addSub:'Dodaj potkategoriju',save:'Sačuvaj',delCat:'Obriši kategoriju',delTitle:'Obrisati kategoriju?',delText:'Prethodne transakcije zadržaće njen naziv i emodži.',yesDel:'Da, obriši',uncat:'Bez kategorije',noMonth:'Nema transakcija u ovom mesecu',adjTitle:'Stanje',adjLabel:'Korekcija stanja',adjHint:'Izmena stanja ovde se neće prikazati u transakcijama',apply:'Primeni',month:'Mesec',name:'Srpski',balance:'Moje stanje',incomes:'Prihodi',spending:'Rashodi',income:'Prihod',expense:'Rashod',noData:'Još nema podataka',
     noDataText:'Dodajte prvu transakciju da biste počeli\nda pratite prihode i rashode',amount:'Iznos',category:'Kategorija',tapSelect:'Izaberite',
     additional:'Dodatno',today:'Danas',note:'Beleška',add:'Dodaj',done:'Gotovo',settings:'Podešavanja',categories:'Kategorije',currency:'Valuta',
@@ -462,7 +465,7 @@ const L={
     resetText:'Sve vaše transakcije biće trajno obrisane. Ovo se ne može poništiti.',yesReset:'Da, resetuj',no:'Ne',
     months:['januar','februar','mart','april','maj','jun','jul','avgust','septembar','oktobar','novembar','decembar'],
     wheel:['Januar','Februar','Mart','April','Maj','Jun','Jul','Avgust','Septembar','Oktobar','Novembar','Decembar'],
-    date:(d,m)=>d+'. '+m, cur:{RSD:'Srpski dinar',RUB:'Ruska rublja',EUR:'Evro',USD:'Američki dolar'}},
+    date:(d,m)=>d+'. '+m, cur:{RSD:'Srpski dinar',RUB:'Ruska rublja',EUR:'Evro',USD:'Američki dolar',KZT:'Kazahstanski tenge'}},
   es:{sync:'Sincronización con GitHub',token:'Token de acceso',repoLab:'Repositorio',fileLab:'Archivo de datos',syncSave:'Guardar y sincronizar',syncOff:'Desactivado',syncOk:'Sincronizado',syncErr:'Error',syncing:'Sincronizando…',syncHint:'El token solo se guarda en este teléfono. Usa un token fine-grained con acceso Contents: read and write solo a este repositorio.',disconnect:'Desconectar',syncAuth:'Token rechazado: revísalo y su acceso al repositorio',syncNet:'Sin conexión: los cambios se guardan en el teléfono y se enviarán después',segInc:'Ingresos',segExp:'Gastos',incCats:'Categorías de ingresos',expCats:'Categorías de gastos',newCat:'Nueva categoría',editCat:'Editar categoría',catNameLab:'Emoji y nombre',catNm:'Nombre',subcats:'Subcategorías',addSub:'Añadir subcategoría',save:'Guardar',delCat:'Eliminar categoría',delTitle:'¿Eliminar esta categoría?',delText:'Las transacciones anteriores conservarán su nombre y emoji.',yesDel:'Sí, eliminar',uncat:'Sin categoría',noMonth:'No hay transacciones este mes',adjTitle:'Saldo',adjLabel:'Ajuste de saldo',adjHint:'El ajuste del saldo no aparecerá en tus transacciones',apply:'Aplicar',month:'Mes',name:'Español',balance:'Mi saldo',incomes:'Ingresos',spending:'Gastos',income:'Ingreso',expense:'Gasto',noData:'Aún no hay datos',
     noDataText:'Añade tu primera transacción para empezar\na controlar tus ingresos y gastos',amount:'Importe',category:'Categoría',tapSelect:'Toca para elegir',
     additional:'Adicional',today:'Hoy',note:'Nota',add:'Añadir',done:'Listo',settings:'Ajustes',categories:'Categorías',currency:'Moneda',
@@ -470,9 +473,9 @@ const L={
     resetText:'Todas tus transacciones se eliminarán para siempre. No se puede deshacer.',yesReset:'Sí, restablecer',no:'No',
     months:['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],
     wheel:['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'],
-    date:(d,m)=>d+' de '+m, cur:{RSD:'Dinar serbio',RUB:'Rublo ruso',EUR:'Euro',USD:'Dólar estadounidense'}}
+    date:(d,m)=>d+' de '+m, cur:{RSD:'Dinar serbio',RUB:'Rublo ruso',EUR:'Euro',USD:'Dólar estadounidense',KZT:'Tenge kazajo'}}
 };
-const CURS=[['RSD','RSD'],['RUB','₽'],['EUR','€'],['USD','$']];
+const CURS=[['RSD','RSD'],['RUB','₽'],['EUR','€'],['USD','$'],['KZT','₸']];
 const KEY='ft.tx.v1',PREF='ft.prefs.v1',DB='ft.db.v1';
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -1051,6 +1054,7 @@ if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}
 addEventListener('resize',fit);addEventListener('scroll',pin);fit();
 
 applyLang();
+setTimeout(()=>{const sp=$('splash');sp.style.opacity='0';sp.style.pointerEvents='none';setTimeout(()=>sp.remove(),300)},1000);
 if(!ghOn()){setGh('off');openSync(true)}
 else{
   let p=null;try{p=localStorage.getItem(PEND)}catch(e){}
