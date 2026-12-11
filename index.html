@@ -351,6 +351,7 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0;fo
   .ebtn:active{transform:scale(.95)}
   .erow .fld{flex:1;margin:0}
   .esheet .fld input{flex:1;width:100%;font-size:16px;min-width:0}
+  #ssheet.must [data-close]{display:none}
   .esheet .fld input::placeholder{color:var(--grey);opacity:1}
   .addsub{flex:none;width:32px;height:32px;margin-right:-8px;border-radius:50%;display:grid;place-items:center;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08)}
   .esubs{display:flex;flex-wrap:wrap;gap:8px;margin-top:-12px}
@@ -482,15 +483,12 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 /* All data is one JSON document: {version, transactions, adjustments}. Today it lives in localStorage;
    later load()/save() can read and write the same document from the GitHub project instead. */
 let tx=[],adj=[],cats=null,prefs={cur:'RSD',lang:'en'};
-try{
-  const db=JSON.parse(localStorage.getItem(DB));
-  if(db){tx=db.transactions||[];adj=db.adjustments||[];cats=db.categories||null}
-  else tx=JSON.parse(localStorage.getItem(KEY))||[];
-}catch(e){}
-try{Object.assign(prefs,JSON.parse(localStorage.getItem(PREF))||{})}catch(e){}
-if(!L[prefs.lang])prefs.lang='en';
+/* Data lives only in the GitHub file. The browser keeps the access token, plus an unsent copy only while a save is failing. */
+try{for(const k of [DB,KEY,PREF,'ft.dirty'])localStorage.removeItem(k)}catch(e){}
+{const n=(navigator.language||'en').slice(0,2);prefs.lang=L[n]?n:'en'}
+let loaded=false;
 const docJSON=()=>JSON.stringify({version:2,updated:new Date().toISOString(),prefs,transactions:tx,adjustments:adj,categories:cats},null,1);
-const saveLocal=()=>{try{localStorage.setItem(DB,JSON.stringify({version:2,transactions:tx,adjustments:adj,categories:cats}));localStorage.removeItem(KEY);localStorage.setItem(PREF,JSON.stringify(prefs))}catch(e){}};
+const saveLocal=()=>{};
 const save=()=>{saveLocal();if(typeof queuePush==='function')queuePush()};
 const CATN={
   en:{products:'Products',forHome:'For home',food:'Food',fun:'Entertainments',coffee:'Coffee',market:'Market (veg&fruits)',home:'Home',other:'Other',cats:'Cats',health:'Health',docs:'Documents',tennis:'Tennis',trips:'Trips and vacations',gifts:'Gifts',salary:'Salary',exchange:'Exchange',card:'Bank card',cashback:'Cashback',gift:'Gift'},
@@ -500,7 +498,7 @@ const CATN={
 };
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const C=(emoji,key,subs=[])=>({id:uid(),emoji,key,name:CATN.en[key],subs});
-if(!cats)cats={
+const seedCats=()=>({
   expense:[C('🛒','products',['Maxi','Lidl','SuperVero','Idea','Aroma','Zdrava Hrana']),C('🧴','forHome',['DM','Lilly','Other']),
     C('🍽️','food',['Restaurant','Cafee','Fast food']),C('🍹','fun',['Bar','Billiard','Club','Cinema','Leisure']),
     C('☕️','coffee'),C('🍏','market'),C('🏠','home',['Rent','Electricity','Internet','Utilities']),C('💸','other'),
@@ -508,7 +506,8 @@ if(!cats)cats={
     C('🎾','tennis',['Matches','Stuff','Tournaments','Training']),C('🗺️','trips',['Hotels','Tickets','Rent a car','Training']),
     C('🎁','gifts',['Family','Friends','Rent a car','Training'])],
   income:[C('💼','salary'),C('💶','exchange'),C('💳','card',['BCC','Kaspi','Unicredit','API']),C('🤑','cashback'),C('🎈','gift')]
-};
+});
+if(!cats)cats=seedCats();
 /* categories saved before keys existed: match the original English names once */
 {const rev={};for(const[k,v]of Object.entries(CATN.en))rev[v]=k;
  for(const c of [...cats.income,...cats.expense])if(!('key' in c)&&rev[c.name])c.key=rev[c.name];}
@@ -541,6 +540,10 @@ function applyLang(){
 /* ---------- home ---------- */
 const dayLabel=k=>{const t=T();if(k===today())return t.today;const [y,m,d]=k.split('-').map(Number);return t.date(d,t.months[m-1])+(y!==new Date().getFullYear()?' '+y:'')};
 function render(){
+  if(ghOn()&&!loaded){
+    for(const id of ['bal','totIn','totEx'])$(id).textContent='…';
+    $('list').hidden=true;$('empty').hidden=true;$('mwrap').hidden=true;return;
+  }
   const month=viewYM||nowYM(),list=tx.filter(t=>ym(t.date)===month);
   let inc=0,exp=0;
   for(const t of list){t.type==='income'?inc+=t.amount:exp+=t.amount}
@@ -584,7 +587,7 @@ function closeAll(){
   closeEmo();
   sheet.classList.remove('tall');veil.classList.remove('on','up');
 }
-veil.onclick=closeAll;
+veil.onclick=()=>{if(!ssheet.classList.contains('must'))closeAll()};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeAll);
 
 /* add sheet */
@@ -935,7 +938,7 @@ $('egrid').onclick=e=>{const b=e.target.closest('.g button');if(!b)return;ed.emo
 
 /* ---------- GitHub storage: one JSON file in a repository, read on start, written after every change ---------- */
 const GH='ft.gh.v1';
-let gh={token:'',repo:'Ki-reall/My-cash',path:'data/finance.json'},ghSha=null,ghState='off',ghMsg='',pushT=null,pushing=false,again=false;
+let gh={token:'',repo:'Ki-reall/My-cash-data',path:'data/finance.json'},ghSha=null,ghState='off',ghMsg='',pushT=null,pushing=false,again=false;
 try{Object.assign(gh,JSON.parse(localStorage.getItem(GH))||{})}catch(e){}
 const ghOn=()=>!!(gh.token&&gh.repo&&gh.path);
 const b64e=str=>{const b=new TextEncoder().encode(str);let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s)};
@@ -949,6 +952,13 @@ function setGh(st,msg){
   $('gState').style.color=st==='err'?'var(--red)':'var(--grey)';
 }
 function errText(r){const t=T();return !r?t.syncNet:(r.status===401||r.status===403||r.status===404)?t.syncAuth:t.syncErr+' '+r.status}
+function applyDoc(doc){
+  tx=doc.transactions||[];adj=doc.adjustments||[];cats=doc.categories||seedCats();
+  if(doc.prefs){Object.assign(prefs,doc.prefs);if(!L[prefs.lang])prefs.lang='en'}
+  {const rev={};for(const[k,v]of Object.entries(CATN.en))rev[v]=k;
+   for(const c of [...cats.income,...cats.expense])if(!('key' in c)&&rev[c.name])c.key=rev[c.name];}
+  loaded=true;applyLang();
+}
 async function pull(){
   if(!ghOn())return setGh('off');
   setGh('busy');
@@ -958,23 +968,17 @@ async function pull(){
     /* no file yet: is the repository itself reachable? then create the file from what is on the phone */
     let rr;try{rr=await fetch(`https://api.github.com/repos/${gh.repo}`,{headers:ghHead()})}catch(e){return setGh('err',errText(null))}
     if(!rr.ok)return setGh('err',errText(rr));
-    ghSha=null;return push();
+    ghSha=null;tx=[];adj=[];cats=seedCats();loaded=true;applyLang();await push();if(ghState==='ok'&&mustSync())finishOnboard();return;
   }
   if(!r.ok)return setGh('err',errText(r));
   const j=await r.json();ghSha=j.sha;
-  try{
-    const doc=JSON.parse(b64d(j.content||''));
-    tx=doc.transactions||[];adj=doc.adjustments||[];if(doc.categories)cats=doc.categories;
-    if(doc.prefs){Object.assign(prefs,doc.prefs);if(!L[prefs.lang])prefs.lang='en'}
-    {const rev={};for(const[k,v]of Object.entries(CATN.en))rev[v]=k;
-     for(const c of [...cats.income,...cats.expense])if(!('key' in c)&&rev[c.name])c.key=rev[c.name];}
-    saveLocal();applyLang();
-  }catch(e){return setGh('err',T().syncErr+': JSON')}
-  setGh('ok');
+  try{applyDoc(JSON.parse(b64d(j.content||'')))}catch(e){return setGh('err',T().syncErr+': JSON')}
+  setGh('ok');if(mustSync())finishOnboard();
 }
-const dirty=v=>{try{v?localStorage.setItem('ft.dirty','1'):localStorage.removeItem('ft.dirty')}catch(e){}};
-const isDirty=()=>{try{return !!localStorage.getItem('ft.dirty')}catch(e){return false}};
-function queuePush(){if(!ghOn())return;dirty(1);clearTimeout(pushT);pushT=setTimeout(push,700);setGh('busy')}
+const PEND='ft.pending';
+const dirty=v=>{try{v?localStorage.setItem(PEND,docJSON()):localStorage.removeItem(PEND)}catch(e){}};
+const isDirty=()=>{try{return !!localStorage.getItem(PEND)}catch(e){return false}};
+function queuePush(){if(!ghOn())return;clearTimeout(pushT);pushT=setTimeout(push,700);setGh('busy')}
 async function push(){
   pushT=null;
   if(!ghOn())return;
@@ -991,16 +995,20 @@ async function push(){
     }
   }catch(e){r=null}
   pushing=false;
-  if(r&&r.ok){ghSha=(await r.json()).content.sha;if(!again)dirty(0);setGh('ok')}else setGh('err',errText(r));
+  if(r&&r.ok){ghSha=(await r.json()).content.sha;loaded=true;if(!again)dirty(0);setGh('ok');render()}else{dirty(1);setGh('err',errText(r))}
   if(again){again=false;push()}
 }
 /* settings sheet */
 const ssheet=$('ssheet');
-$('setSync').onclick=()=>{
+const mustSync=()=>ssheet.classList.contains('must');
+function openSync(must){
   $('gTok').value=gh.token;$('gRepo').value=gh.repo;$('gPath').value=gh.path;
+  ssheet.classList.toggle('must',!!must);
   $('gOff').hidden=!gh.token;setGh(ghState,ghMsg);
   veil.classList.add('on');requestAnimationFrame(()=>ssheet.classList.add('on'));
-};
+}
+function finishOnboard(){ssheet.classList.remove('must');closeAll()}
+$('setSync').onclick=()=>openSync(false);
 for(const id of ['gTok','gRepo','gPath'])$(id).addEventListener('focus',()=>{pin();setTimeout(pin,300)});
 $('gSave').onclick=async()=>{
   if(document.activeElement)document.activeElement.blur();
@@ -1009,12 +1017,19 @@ $('gSave').onclick=async()=>{
   $('gOff').hidden=!gh.token;ghSha=null;
   await pull();
 };
-$('gOff').onclick=()=>{gh.token='';$('gTok').value='';try{localStorage.setItem(GH,JSON.stringify(gh))}catch(e){};$('gOff').hidden=true;setGh('off')};
+$('gOff').onclick=()=>{
+  gh.token='';$('gTok').value='';try{localStorage.setItem(GH,JSON.stringify(gh))}catch(e){}
+  dirty(0);ghSha=null;tx=[];adj=[];cats=seedCats();viewYM=null;loaded=false;
+  setGh('off');applyLang();closeAll();$('cats').hidden=true;$('settings').hidden=true;$('home').hidden=false;openSync(true);
+};
 /* a phone that comes back online or to the foreground sends what is pending, then reads the latest */
 const sync=()=>{if(!ghOn()||pushing||pushT)return;isDirty()?syncDirty():pull()};
-async function syncDirty(){if(!ghSha){let g;try{g=await fetch(ghURL()+'?t='+Date.now(),{headers:ghHead(),cache:'no-store'})}catch(e){return setGh('err',errText(null))}if(g.ok)ghSha=(await g.json()).sha}push()}
+async function syncDirty(){pushT=null;if(!ghSha){let g;try{g=await fetch(ghURL()+'?t='+Date.now(),{headers:ghHead(),cache:'no-store'})}catch(e){return setGh('err',errText(null))}if(g.ok)ghSha=(await g.json()).sha}push()}
 addEventListener('online',sync);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible')sync();
+  else if(pushT){clearTimeout(pushT);dirty(1);push()}
+});
 
 /* ---------- page never scrolls; only .scroll areas do ---------- */
 document.addEventListener('touchmove',e=>{
@@ -1036,7 +1051,13 @@ if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}
 addEventListener('resize',fit);addEventListener('scroll',pin);fit();
 
 applyLang();
-setGh(ghOn()?'busy':'off');sync();
+if(!ghOn()){setGh('off');openSync(true)}
+else{
+  let p=null;try{p=localStorage.getItem(PEND)}catch(e){}
+  if(p){try{applyDoc(JSON.parse(p))}catch(e){dirty(0)}}
+  setGh('busy');
+  (isDirty()?syncDirty():pull()).then(()=>{if(ghState==='err')openSync(!loaded)});
+}
 }
 </script>
 </body>
