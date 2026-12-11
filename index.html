@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<title>Finance tracker</title>
+<meta name="claude:search" content="A mobile expense and income tracker. The person sees their balance, income and spending totals, and a scrolling list of transactions grouped by day, and adds new income or expenses through a bottom sheet with amount, date wheel and note. Each transaction gets an emoji category and optional subcategory; settings let them manage categories, pick the currency and app language, and reset all data. Clean white iOS-style interface with soft grey cards and pastel green and red buttons, like a personal budget or money manager app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600&display=swap" rel="stylesheet">
+<style>
+/* Built from the Figma section "screens": Inter Display, white ground, #f5f5f5 fields,
+   pastel green #ceffd2 / pink #ffd2d3 actions, grey #9d9d9d secondary text. Light only. */
+:root{color-scheme:light;--grey:#9d9d9d;--field:#f5f5f5;--line:#e0e0e0;--inc:#b3efba;--exp:#ffc1c4;--green:#00a808;--pick:#31aa3f;--red:#ff4a4a;
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--vvh:100dvh;--kb:0px}
+*{box-sizing:border-box;min-width:0;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0;background:#fff;color:#000;font-family:Inter,system-ui,-apple-system,sans-serif;font-variation-settings:"opsz" 32;font-weight:500;line-height:normal;touch-action:manipulation;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0;font-variation-settings:inherit;-webkit-user-select:text;user-select:text}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.app{position:fixed;left:0;right:0;top:0;height:var(--vvh);max-width:560px;margin:0 auto;overflow:hidden}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff}
+
+/* header */
+.top{position:relative;height:50px;margin:calc(var(--st) + 16px) 16px 0;display:flex;align-items:center;justify-content:center;flex:none}
+.top h1{font-size:16px;font-weight:600}
+.glass{position:absolute;top:0;width:50px;height:50px;border-radius:50%;background-color:rgba(255,255,255,.7);display:grid;place-items:center;transition:transform .15s;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0) 60%);
+  border:1px solid rgba(255,255,255,.75);
+  box-shadow:0 1px 1px rgba(0,0,0,.04),0 8px 20px -8px rgba(0,0,0,.18),inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 2px rgba(0,0,0,.05),inset 0 0 0 .5px rgba(0,0,0,.06);
+  -webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%)}
+.glass:active{transform:scale(.92)}
+.glass.r{right:0}.glass.l{left:0}
+
+/* balance + cards */
+.bal{flex:none;text-align:center;font-size:32px;font-weight:600;margin-top:35px;white-space:nowrap}
+.cards{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:36px 16px 0}
+.card{position:relative;height:72px;border-radius:24px;background:var(--field);overflow:hidden;padding:16px}
+.card b{display:block;font-size:16px;font-weight:600;white-space:nowrap;position:relative;z-index:1}
+.card span{display:block;margin-top:6px;font-size:12px;color:var(--grey)}
+.card img{position:absolute;right:0;bottom:0;width:66px;height:55px;pointer-events:none}
+.bal{cursor:pointer;transition:opacity .15s}.bal:active{opacity:.6}
+
+/* month tab */
+.mwrap{position:absolute;left:0;right:calc(50% + 50px);top:7px;display:flex}
+.mtab{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 10px 0 14px;border-radius:99px;background-color:rgba(245,245,245,.85);font-size:14px;font-weight:500;white-space:nowrap;transition:background-color .2s,color .2s,transform .15s;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0) 60%);
+  border:1px solid rgba(255,255,255,.75);
+  box-shadow:0 1px 1px rgba(0,0,0,.04),0 8px 20px -8px rgba(0,0,0,.18),inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 2px rgba(0,0,0,.05),inset 0 0 0 .5px rgba(0,0,0,.06);
+  -webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%)}
+.mtab:active{transform:scale(.95)}
+.mtab{max-width:100%}#mtabTxt{overflow:hidden;text-overflow:ellipsis}
+.mtab svg{flex:none}.mtab .x{display:none}
+.mtab.act{background-color:rgba(0,0,0,.88);color:#fff;border-color:rgba(255,255,255,.25);background-image:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.04) 50%,rgba(255,255,255,0) 52%)}
+.mtab.act .chev{display:none}.mtab.act .x{display:grid;place-items:center;width:24px;height:24px;margin-right:-4px}
+.mtab .x svg{display:block}
+
+/* list: 12px clear band under the cards before rows slide away */
+.list{flex:1;margin-top:12px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:24px 16px 24px;overscroll-behavior:contain}
+.day{font-size:18px;font-weight:600;margin:0 0 24px}
+.day:not(:first-child){margin-top:24px}
+.row{display:flex;align-items:center;gap:14px;min-height:40px}
+.row+.row{margin-top:24px}
+.ico{flex:none;width:40px;height:40px;border-radius:99px;background:var(--field);display:grid;place-items:center;font-size:20px}
+.mid{flex:1;display:flex;flex-direction:column;gap:4px}
+.mid b{font-size:16px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mid i{font-style:normal;font-size:12px;color:var(--grey);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sum{flex:none;font-size:14px;font-weight:500;white-space:nowrap}
+.sum.in{color:var(--green)}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:0 27px;text-align:center}
+.empty h2{font-size:16px;font-weight:600}
+.empty p{margin-top:8px;font-size:14px;font-weight:400;color:var(--grey);white-space:pre-line}
+.empty img{width:128px;height:128px}
+
+/* bottom bar — 12px lower than iteration 1 */
+.bar{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:24px 16px max(12px,calc(var(--sb) + 2px));
+  border:1px solid var(--line);border-bottom:0;border-radius:40px 40px 0 0;background:#fff}
+.btn{height:64px;border-radius:24px;font-size:18px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,opacity .2s,filter .15s;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0) 60%);
+  border:1px solid rgba(255,255,255,.75);
+  box-shadow:0 1px 1px rgba(0,0,0,.04),0 8px 20px -8px rgba(0,0,0,.18),inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 2px rgba(0,0,0,.05),inset 0 0 0 .5px rgba(0,0,0,.06);
+  -webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%)}
+.btn svg{flex:none}
+/* coloured buttons: barely-there light from above, no band */
+.btn{background-image:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,0) 70%);border-color:rgba(255,255,255,.5);
+  box-shadow:0 1px 1px rgba(0,0,0,.03),0 6px 16px -8px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 .5px rgba(0,0,0,.05)}
+.btn:active{transform:scale(.97);filter:brightness(1.04)}
+.btn.in{background-color:var(--inc)}.btn.ex{background-color:var(--exp)}.btn.gr{background-color:var(--field)}
+.btn:disabled{opacity:.45}
+
+/* settings */
+.set{margin:36px 16px 0;border:1px solid var(--line);border-radius:24px;overflow:hidden}
+.set>*{position:relative;width:100%;height:50px;display:flex;align-items:center;gap:12px;padding:0 20px 0 19px;font-size:14px}
+.set>*+*::before{content:"";position:absolute;top:0;left:51px;right:0;border-top:1px solid var(--line)}
+.set button:active{background:#fafafa}
+.set svg{flex:none}
+.set span{flex:1}
+.set .val{flex:none;color:var(--grey);margin-right:-6px}
+.set .red{color:var(--red)}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- main -->
+  <section class="screen" id="home">
+    <header class="top">
+      <h1 data-i="balance">My balance</h1>
+    <div class="mwrap" id="mwrap" hidden>
+      <button class="mtab" id="mtab" type="button"><span id="mtabTxt"></span>
+        <svg class="chev" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M5 7.5l5 5 5-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="x" id="mclear" aria-label="Show current month"><svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>
+      </button>
+    </div>
+      <button class="glass r" id="toSettings" aria-label="Settings">
+        <svg width="26" height="26" viewBox="0 0 24 24"><path fill="#000" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.030-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.840c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+      </button>
+    </header>
+    <div class="bal" id="bal" role="button" tabindex="0">0 RSD</div>
+    <div class="cards">
+      <div class="card"><b id="totIn">0 RSD</b><span data-i="incomes">Income</span><img src="assets/income.png" alt=""></div>
+      <div class="card"><b id="totEx">0 RSD</b><span data-i="spending">Spending</span><img src="assets/spending.png" alt=""></div>
+    </div>
+    <div class="list scroll" id="list" hidden></div>
+    <div class="empty" id="empty">
+      <div><h2 id="emTitle">No data yet</h2><p id="emText"></p></div>
+      <img src="assets/empty.png" alt="">
+    </div>
+    <nav class="bar">
+      <button class="btn in" data-open="income" data-i="income">Income</button>
+      <button class="btn ex" data-open="expense" data-i="expense">Expense</button>
+    </nav>
+  </section>
+
+  <!-- settings -->
+  <section class="screen" id="settings" hidden>
+    <header class="top">
+      <button class="glass l" id="back" aria-label="Back">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M15 4.5 7.5 12l7.5 7.5" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h1 data-i="settings">Settings</h1>
+    </header>
+    <div class="set">
+      <button id="setCats"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#000" stroke-width="2.08" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.17h.01M2.5 10h.01M2.5 15.83h.01M6.67 4.17H17.5M6.67 10H17.5M6.67 15.83H17.5"/></svg><span data-i="categories">Categories</span><svg class="chev" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M7.5 15l5-5-5-5" stroke="#9D9D9D" stroke-width="2.08" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button id="setCur"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#000" stroke-width="2.08" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5v15"/><path d="M14.17 4.17H7.92a2.92 2.92 0 0 0 0 5.83h4.16a2.92 2.92 0 0 1 0 5.83H5"/></svg><span data-i="currency">Currency</span><em class="val" id="curVal"></em><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M7.5 15l5-5-5-5" stroke="#9D9D9D" stroke-width="2.08" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button id="setLang"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#000" stroke-width="2.08" stroke-linecap="round" stroke-linejoin="round"><path d="M4.17 6.67l5 5M3.33 11.67l5-5 1.67-2.5M1.67 4.17h10M5.83 1.67h.84M18.33 18.33L14.17 10 10 18.33M11.67 15h5"/></svg><span data-i="language">Language</span><em class="val" id="langVal"></em><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M7.5 15l5-5-5-5" stroke="#9D9D9D" stroke-width="2.08" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button id="setSync"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#000" stroke-width="2.08" stroke-linecap="round" stroke-linejoin="round"><path d="M5.6 15.8h8.6a3.6 3.6 0 0 0 .5-7.17 5.2 5.2 0 0 0-10-.4A3.8 3.8 0 0 0 5.6 15.8z"/></svg><span data-i="sync">GitHub sync</span><em class="val" id="syncVal"></em><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M7.5 15l5-5-5-5" stroke="#9D9D9D" stroke-width="2.08" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button id="setReset"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#FF4A4A" stroke-width="2.08" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 10a7.5 7.5 0 1 0 7.5-7.5 8.13 8.13 0 0 0-5.62 2.28L2.5 6.67"/><path d="M2.5 2.5v4.17h4.17"/></svg><span class="red" data-i="reset">Reset data</span></button>
+    </div>
+  </section>
+
+
+  <!-- categories -->
+  <style>
+  .seg{position:relative;flex:none;margin:20px 16px 0;height:50px;border-radius:99px;background:#ececee;padding:2px;display:grid;grid-template-columns:1fr 1fr}
+  .seg i{position:absolute;top:2px;left:2px;width:calc(50% - 2px);height:46px;border-radius:99px;background:#fff;
+    box-shadow:0 3px 10px rgba(0,0,0,.08),0 0 0 .5px rgba(0,0,0,.04),inset 0 1px 0 #fff;transition:transform .38s cubic-bezier(.3,1.25,.45,1)}
+  .seg.r i{transform:translateX(100%)}
+  .seg button{position:relative;z-index:1;font-size:16px;font-weight:500;text-align:center;transition:opacity .2s}
+  .seg button:active{opacity:.6}
+  .clist{flex:1;margin-top:12px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:8px 16px calc(32px + var(--sb));display:flex;flex-direction:column;gap:20px}
+  .ccard{flex:none;position:relative;width:100%;background:#fff;border:.5px solid transparent;border-radius:20px;
+    box-shadow:0 9px 18px rgba(150,150,160,.09),0 2px 7px rgba(150,150,160,.12),0 0 5px rgba(150,150,160,.06);padding:11.5px 0 12px;cursor:pointer;transition:border-color .15s,transform .15s}
+  .ccard:active{transform:scale(.99)}
+  .ccard .hd{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px 0 11.5px}
+  .ccard .em{flex:none;width:40px;height:40px;display:grid;place-items:center;font-size:24px;line-height:1}
+  .ccard .nm{font-size:16px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chips{display:flex;gap:8px;margin-top:4px;padding:0 12px 0 11.5px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;height:28px;padding:0 10px;border-radius:99px;background:var(--field);border:1px solid transparent;color:var(--grey);font-size:12px;font-weight:500;display:flex;align-items:center;white-space:nowrap}
+  /* selection ring drawn above the content, so scrolling chips never cover it */
+  .ccard.sel{border-color:transparent}
+  .ccard.sel::after{content:"";position:absolute;inset:-.5px;border:2px solid var(--pick);border-radius:20px;pointer-events:none;z-index:2}
+  .ccard .ck{flex:none;margin-left:auto;transform:translateY(-3px)}
+  .chip.sel{border-color:var(--pick);color:#000}
+  .glass.plus{background-color:var(--inc)}
+  .glass.plus .ok{display:none}
+  #cats.ro .glass.plus .ok{display:block}#cats.ro .glass.plus .pl{display:none}
+  /* reorder mode: press and hold a card, everything jiggles, drag vertically */
+  .ccard{-webkit-touch-callout:none}
+  @keyframes jig{0%{rotate:-.7deg}50%{rotate:.7deg}100%{rotate:-.7deg}}
+  #cats.ro .ccard{animation:jig .3s ease-in-out infinite;transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .2s;touch-action:none}
+  #cats.ro .ccard:nth-child(2n){animation-duration:.27s;animation-delay:-.13s}
+  #cats.ro .ccard:nth-child(3n){animation-duration:.33s;animation-delay:-.07s}
+  #cats.ro .ccard:active{scale:1}
+  #cats.ro .chips{pointer-events:none}
+  #cats .ccard.drag{animation:none;transition:box-shadow .2s;z-index:5;scale:1.03;box-shadow:0 22px 40px rgba(0,0,0,.16),0 4px 12px rgba(0,0,0,.08)}
+  </style>
+  <section class="screen" id="cats" hidden>
+    <header class="top">
+      <button class="glass l" id="catsBack" aria-label="Back">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M15 4.5 7.5 12l7.5 7.5" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h1 data-i="categories">Categories</h1>
+      <button class="glass r plus" id="catAdd" aria-label="Add category">
+        <svg class="pl" width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="#000" stroke-width="2.4" stroke-linecap="round"/></svg>
+        <svg class="ok" width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </header>
+    <div class="seg r" id="seg"><i></i><button data-t="income" data-i="segInc">Incomes</button><button data-t="expense" data-i="segExp">Expenses</button></div>
+    <div class="clist scroll" id="catList"></div>
+  </section>
+
+  <!-- overlays -->
+  <style>
+  .set em{font-style:normal}
+  .veil{position:absolute;inset:0;z-index:10;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .25s}
+  .veil.on{opacity:1;pointer-events:auto}
+  .veil.up{z-index:12}
+  .sheet{position:absolute;z-index:11;left:0;right:0;bottom:0;max-height:calc(100% - var(--st) - 24px);background:#fff;border-radius:40px 40px 0 0;padding:0 16px calc(24px + var(--sb));
+    transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+  .sheet.on{transform:none}
+  /* keyboard / wheel up: sheet pinned high, its own content scrolls, page stays still */
+  .sheet.tall{top:calc(var(--st) + 24px);bottom:var(--kb);max-height:none;padding-bottom:24px}
+  .sheet.pre{padding-bottom:70vh}
+  .sh-top{position:relative;height:86px}
+  .sh-top h2{position:absolute;top:31px;left:56px;right:56px;text-align:center;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sh-top .glass{top:16px;right:0}
+  .lab{font-size:18px;font-weight:600;height:22px;margin-bottom:12px}
+  .fld{height:56px;border-radius:16px;background:var(--field);display:flex;align-items:center;padding:0 16px;font-size:16px;margin-bottom:24px;cursor:text}
+  .ph{color:var(--grey)}
+  #amtFld{position:relative}
+  .amt{flex:none;width:2px;height:22px;caret-color:#000}
+  .mir{position:absolute;visibility:hidden;white-space:pre;font-size:16px;left:-999px}
+  #cur{white-space:pre}
+  .cat{width:100%;gap:16px;padding-left:18px;cursor:pointer;text-align:left}
+  #catTxt{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .cat em{font-style:normal;font-size:20px;width:20px;display:grid;place-items:center}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .two .fld{gap:12px;margin-bottom:0}
+  .two svg{flex:none}
+  .two input,.dt{flex:1;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+  .nv{flex:1;display:flex;align-items:center;overflow:hidden;white-space:nowrap}
+  .nt{overflow:hidden;white-space:pre;flex:0 1 auto}
+  .caret{display:none;flex:none;width:2px;height:20px;margin-left:1px;background:#000;border-radius:1px;animation:blink 1s steps(1) infinite}
+  .nv.on .caret{display:block}
+  .nv.on .nt.ph{display:none}
+  @keyframes blink{50%{opacity:0}}
+  .proxy{position:absolute;z-index:20;top:calc(var(--st) + 40px);left:16px;width:200px;height:22px;font-size:16px;opacity:0;pointer-events:none;caret-color:transparent;color:transparent}
+  #sheet .add{width:100%;margin-top:31px}
+  #sheet.inc .add,#sheet.adj .add{background-color:var(--inc)}#sheet.exp .add{background-color:var(--exp)}
+  #sheet.adj .noadj{display:none}
+  .hint{display:none;align-items:flex-start;gap:6px;margin:-14px 2px 0;font-size:11px;font-weight:500;color:var(--grey);line-height:14px}
+  .hint svg{flex:none}
+  #sheet.adj .hint{display:flex}
+  #sheet.adj .add{margin-top:31px}
+  .drums.one{grid-template-columns:1fr}
+  #msheet .btn{width:100%;margin-top:24px}
+
+  .wheel{position:absolute;z-index:12;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:8px 16px calc(16px + var(--sb));transform:translateY(105%);transition:transform .25s}
+  .wheel.on{transform:none}
+  .wh-top{display:flex;justify-content:space-between;align-items:center;height:44px}
+  .wh-top span{font-size:16px;font-weight:600}
+  .wh-top button{font-size:16px;font-weight:600;padding:10px 0 10px 16px}
+  .drums{position:relative;display:grid;grid-template-columns:1fr 1.6fr;gap:8px;height:200px;overflow:hidden}
+  .drums::before{content:"";position:absolute;left:0;right:0;top:80px;height:40px;border-radius:12px;background:var(--field);pointer-events:none}
+  .drum{position:relative;overflow-x:hidden;overflow-y:scroll;touch-action:pan-y;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;padding:80px 0;
+    -webkit-mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent);mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent)}
+  .drum::-webkit-scrollbar{display:none}
+  .drum div{width:100%;height:40px;line-height:40px;text-align:center;font-size:20px;scroll-snap-align:center;font-weight:500;white-space:nowrap;overflow:hidden}
+  .drum div.sel{font-weight:600}
+  .drum div.far{color:#c4c4c4;font-size:17px}
+
+  .opts{border:1px solid var(--line);border-radius:24px;overflow:hidden}
+  .opts button{position:relative;width:100%;height:56px;display:flex;align-items:center;gap:12px;padding:0 20px;font-size:16px}
+  .opts button+button::before{content:"";position:absolute;top:0;left:20px;right:0;border-top:1px solid var(--line)}
+  .opts button:active{background:#fafafa}
+  .opts b{font-weight:600;min-width:36px}
+  .opts span{flex:1;color:var(--grey);font-size:14px}
+  .opts svg{visibility:hidden}
+  .opts .on svg{visibility:visible}
+
+  .modal{position:absolute;z-index:13;left:16px;right:16px;top:50%;background:#fff;border-radius:32px;padding:28px 16px 16px;text-align:center;
+    transform:translateY(-50%) scale(.94);opacity:0;pointer-events:none;transition:transform .22s,opacity .22s}
+  .modal.on{opacity:1;transform:translateY(-50%);pointer-events:auto}
+  .modal h2{font-size:18px;font-weight:600}
+  .modal p{margin:8px 8px 24px;font-size:14px;font-weight:400;color:var(--grey);line-height:1.4}
+  .modal .two .btn{font-size:16px;padding:0 8px}
+  </style>
+  <div class="veil" id="veil"></div>
+
+  <section class="sheet scroll" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle">
+    <div class="sh-top">
+      <h2 id="shTitle">Expense</h2>
+      <button class="glass" data-close aria-label="Close">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M5 5l14 14M19 5L5 19" stroke="#000" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="lab" id="amtLab">Amount</div>
+    <label class="fld" id="amtFld">
+      <input id="amt" class="amt" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="done" aria-label="Amount"><span id="cur" class="ph">0 RSD</span><span class="mir" id="mir" aria-hidden="true"></span>
+    </label>
+    <div class="hint"><svg width="14" height="14" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" stroke="#9D9D9D" stroke-width="1.8"/><path d="M10 9v5" stroke="#9D9D9D" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="6.2" r="1.1" fill="#9D9D9D"/></svg><span data-i="adjHint"></span></div>
+    <div class="lab noadj" data-i="category">Category</div>
+    <button class="fld cat noadj" id="catFld" type="button"><em id="catEm"></em><span class="ph" id="catTxt">Tap to select</span></button>
+    <div class="lab noadj" data-i="additional">Additional</div>
+    <div class="two noadj">
+      <button class="fld" id="dateBtn" type="button">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#000" stroke-width="2.08" stroke-linecap="round" stroke-linejoin="round"><path d="M6.67 1.67v2.5M13.33 1.67v2.5M4.17 2.5h11.66c.92 0 1.67.75 1.67 1.670v11.66c0 .92-.75 1.67-1.67 1.67H4.17c-.92 0-1.67-.75-1.67-1.67V4.17c0-.92.75-1.67 1.67-1.67zM2.5 7.5h15M6.67 10.83h.01M10 10.83h.01M13.33 10.83h.01M6.67 14.17h.01M10 14.17h.01M13.33 14.17h.01"/></svg>
+        <span class="dt" id="dateTxt">Today</span>
+      </button>
+      <label class="fld">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#000" stroke-width="2.08" stroke-linecap="round" stroke-linejoin="round"><path d="M10.55 18.33H15c.92 0 1.67-.75 1.67-1.66v-10a2 2 0 0 0-.59-1.42l-2.99-2.99a2 2 0 0 0-1.42-.59H5c-.92 0-1.67.75-1.67 1.66v7.79"/><path d="M11.67 1.67v4.16c0 .46.37.84.83.84h4.17"/><path d="M8.65 10.52a1.77 1.77 0 0 1 2.5 2.5l-4.18 4.18c-.2.2-.45.34-.72.42l-2.39.7a.42.42 0 0 1-.52-.52l.7-2.39c.08-.27.22-.51.42-.71l4.19-4.18z"/></svg>
+        <span class="nv" id="noteView"><span class="nt ph" id="noteTxt">Note</span><i class="caret"></i></span>
+      </label>
+    </div>
+    <button class="btn add" id="add" disabled>Add</button>
+  </section>
+
+  <input id="note" class="proxy" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Note" tabindex="-1">
+
+  <div class="wheel" id="wheel" aria-label="Choose date">
+    <div class="wh-top"><span id="whYear"></span><button id="whDone" type="button" data-i="done">Done</button></div>
+    <div class="drums"><div class="drum scroll" id="dDay"></div><div class="drum scroll" id="dMon"></div></div>
+  </div>
+
+  <section class="sheet" id="pick" role="dialog" aria-modal="true" aria-labelledby="pkTitle">
+    <div class="sh-top">
+      <h2 id="pkTitle">Currency</h2>
+      <button class="glass" data-close aria-label="Close">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M5 5l14 14M19 5L5 19" stroke="#000" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="opts" id="opts"></div>
+  </section>
+
+  <section class="sheet" id="msheet" role="dialog" aria-modal="true" aria-labelledby="msTitle">
+    <div class="sh-top">
+      <h2 id="msTitle" data-i="month">Month</h2>
+      <button class="glass" data-close aria-label="Close">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M5 5l14 14M19 5L5 19" stroke="#000" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="drums one"><div class="drum scroll" id="dM2"></div></div>
+    <button class="btn in" id="mApply" data-i="apply">Apply</button>
+  </section>
+
+  <style>
+  .cpick{top:calc(var(--st) + 63px);z-index:12;display:flex;flex-direction:column;padding:0;max-height:none;overflow:hidden}
+  .cpick .sh-top{flex:none;margin:0 16px}
+  .cpick .clist{margin-top:0;padding:4px 16px calc(24px + var(--sb))}
+  .esheet{top:calc(var(--st) + 24px);bottom:var(--ekb,0px);max-height:none;z-index:11;padding-bottom:24px}
+  .erow{display:flex;gap:12px}
+  .ebtn{flex:none;width:56px;height:56px;border-radius:16px;background:var(--field);font-size:28px;display:grid;place-items:center;line-height:1}
+  .ebtn:active{transform:scale(.95)}
+  .erow .fld{flex:1;margin:0}
+  .esheet .fld input{flex:1;width:100%;font-size:16px;min-width:0}
+  .esheet .fld input::placeholder{color:var(--grey);opacity:1}
+  .addsub{flex:none;width:32px;height:32px;margin-right:-8px;border-radius:50%;display:grid;place-items:center;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .esubs{display:flex;flex-wrap:wrap;gap:8px;margin-top:-12px}
+  .esubs .chip{color:#000;padding-right:4px;gap:2px}
+  .esubs .chip button{width:22px;height:22px;display:grid;place-items:center;border-radius:50%}
+  .esheet .btn.in{width:100%;margin-top:31px}
+  .delcat{display:block;width:100%;height:48px;margin-top:8px;text-align:center;color:var(--red);font-size:16px;font-weight:500}
+  .emo{position:absolute;z-index:13;left:0;right:0;bottom:0;height:calc(330px + var(--sb));background:#fff;border-top:1px solid var(--line);border-radius:24px 24px 0 0;
+    display:flex;flex-direction:column;transform:translateY(105%);transition:transform .25s;box-shadow:0 -10px 30px rgba(0,0,0,.08)}
+  .emo.on{transform:none}
+  .etabs{flex:none;display:flex;justify-content:space-between;padding:8px 10px 4px;border-bottom:1px solid #f0f0f0}
+  .etabs button{width:36px;height:36px;border-radius:10px;font-size:20px;display:grid;place-items:center;filter:grayscale(1);opacity:.55;transition:all .15s}
+  .etabs button.on{filter:none;opacity:1;background:var(--field)}
+  .egrid{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 8px calc(12px + var(--sb))}
+  .egrid h4{font-size:12px;font-weight:600;color:var(--grey);margin:10px 6px 4px}
+  .egrid .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
+  .egrid .g button{height:44px;font-size:28px;line-height:1;border-radius:10px;content-visibility:auto;contain-intrinsic-size:44px}
+  .egrid .g button:active{background:var(--field)}
+  </style>
+  <section class="sheet cpick" id="csheet" role="dialog" aria-modal="true" aria-labelledby="csTitle">
+    <div class="sh-top">
+      <h2 id="csTitle">Category</h2>
+      <button class="glass" id="csClose" aria-label="Close">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M5 5l14 14M19 5L5 19" stroke="#000" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="clist scroll" id="cpList"></div>
+  </section>
+
+  <section class="sheet esheet scroll" id="esheet" role="dialog" aria-modal="true" aria-labelledby="esTitle">
+    <div class="sh-top">
+      <h2 id="esTitle">New category</h2>
+      <button class="glass" data-close aria-label="Close">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M5 5l14 14M19 5L5 19" stroke="#000" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="lab" data-i="catNameLab">Emoji and name</div>
+    <div class="erow">
+      <button class="ebtn" id="eEmoji" type="button" aria-label="Choose emoji">🙂</button>
+      <label class="fld"><input id="eName" type="text" maxlength="40" autocomplete="off" enterkeyhint="next" placeholder="Name"></label>
+    </div>
+    <div class="lab" style="margin-top:24px" data-i="subcats">Subcategories</div>
+    <label class="fld" id="eSubFld"><input id="eSub" type="text" maxlength="30" autocomplete="off" enterkeyhint="done" placeholder="Add subcategory">
+      <button class="addsub" id="eSubAdd" type="button" aria-label="Add subcategory"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="#000" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+    </label>
+    <div class="esubs" id="eSubs"></div>
+    <button class="btn in" id="eSave" data-i="save">Save</button>
+    <button class="delcat" id="eDel" data-i="delCat" hidden>Delete category</button>
+  </section>
+
+  <section class="sheet esheet scroll" id="ssheet" role="dialog" aria-modal="true" aria-labelledby="ssTitle">
+    <div class="sh-top">
+      <h2 id="ssTitle" data-i="sync">GitHub sync</h2>
+      <button class="glass" data-close aria-label="Close">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M5 5l14 14M19 5L5 19" stroke="#000" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="lab" data-i="token">Access token</div>
+    <label class="fld"><input id="gTok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label>
+    <div class="lab" data-i="repoLab">Repository</div>
+    <label class="fld"><input id="gRepo" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="owner/repo"></label>
+    <div class="lab" data-i="fileLab">Data file</div>
+    <label class="fld"><input id="gPath" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="data/finance.json"></label>
+    <div class="hint" style="display:flex;margin-top:-12px"><svg width="14" height="14" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" stroke="#9D9D9D" stroke-width="1.8"/><path d="M10 9v5" stroke="#9D9D9D" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="6.2" r="1.1" fill="#9D9D9D"/></svg><span data-i="syncHint"></span></div>
+    <p id="gState" style="margin-top:16px;font-size:14px;color:var(--grey);min-height:18px"></p>
+    <button class="btn in" id="gSave" data-i="syncSave" style="width:100%;margin-top:16px">Save and sync</button>
+    <button class="delcat" id="gOff" data-i="disconnect" hidden>Disconnect</button>
+  </section>
+
+  <div class="emo" id="emo" aria-label="Emoji">
+    <div class="etabs" id="etabs"></div>
+    <div class="egrid scroll" id="egrid"></div>
+  </div>
+
+  <section class="modal" id="confirm" role="alertdialog" aria-modal="true" aria-labelledby="cfTitle">
+    <h2 id="cfTitle"></h2>
+    <p id="cfText"></p>
+    <div class="two">
+      <button class="btn gr" id="cfNo" data-i="no">No</button>
+      <button class="btn ex" id="cfYes">Yes, reset</button>
+    </div>
+  </section>
+</div>
+
+<script>
+{
+const $=s=>document.getElementById(s);
+const L={
+  en:{sync:'GitHub sync',token:'Access token',repoLab:'Repository',fileLab:'Data file',syncSave:'Save and sync',syncOff:'Off',syncOk:'Synced',syncErr:'Error',syncing:'Syncing…',syncHint:'The token stays only on this phone. Use a fine-grained token with Contents: read and write access to this one repository.',disconnect:'Disconnect',syncAuth:'Token rejected — check it and its access to the repository',syncNet:'No connection — changes are kept on the phone and will sync later',segInc:'Incomes',segExp:'Expenses',incCats:'Incomes category',expCats:'Expenses category',newCat:'New category',editCat:'Edit category',catNameLab:'Emoji and name',catNm:'Name',subcats:'Subcategories',addSub:'Add subcategory',save:'Save',delCat:'Delete category',delTitle:'Delete this category?',delText:'Past transactions will keep its name and emoji.',yesDel:'Yes, delete',uncat:'No category',noMonth:'No transactions this month',adjTitle:'Balance',adjLabel:'Balance adjust',adjHint:'Changing the balance here won’t appear in your transactions',apply:'Apply',month:'Month',name:'English',balance:'My balance',incomes:'Income',spending:'Spending',income:'Income',expense:'Expense',noData:'No data yet',
+    noDataText:'Add your first transaction to start tracking\nyour income and expenses',amount:'Amount',category:'Category',tapSelect:'Tap to select',
+    additional:'Additional',today:'Today',note:'Note',add:'Add',done:'Done',settings:'Settings',categories:'Categories',currency:'Currency',
+    language:'Language',reset:'Reset data',catName:'Category name',resetTitle:'Reset all data?',
+    resetText:'All your transactions will be deleted for good. This can’t be undone.',yesReset:'Yes, reset',no:'No',
+    months:['January','February','March','April','May','June','July','August','September','October','November','December'],
+    date:(d,m)=>d+' '+m, cur:{RSD:'Serbian dinar',RUB:'Russian ruble',EUR:'Euro',USD:'US dollar'}},
+  ru:{sync:'Синхронизация с GitHub',token:'Токен доступа',repoLab:'Репозиторий',fileLab:'Файл данных',syncSave:'Сохранить и синхронизировать',syncOff:'Выкл.',syncOk:'Синхронизировано',syncErr:'Ошибка',syncing:'Синхронизация…',syncHint:'Токен хранится только на этом телефоне. Используйте fine-grained токен с доступом Contents: read and write только к этому репозиторию.',disconnect:'Отключить',syncAuth:'Токен не принят — проверьте его и доступ к репозиторию',syncNet:'Нет связи — изменения сохранены на телефоне и отправятся позже',segInc:'Доходы',segExp:'Расходы',incCats:'Категории доходов',expCats:'Категории расходов',newCat:'Новая категория',editCat:'Изменить категорию',catNameLab:'Эмодзи и название',catNm:'Название',subcats:'Подкатегории',addSub:'Добавить подкатегорию',save:'Сохранить',delCat:'Удалить категорию',delTitle:'Удалить категорию?',delText:'В прошлых операциях её название и эмодзи сохранятся.',yesDel:'Да, удалить',uncat:'Без категории',noMonth:'Нет транзакций в этом месяце',adjTitle:'Баланс',adjLabel:'Корректировка баланса',adjHint:'Изменение баланса здесь не отобразится в операциях',apply:'Применить',month:'Месяц',name:'Русский',balance:'Мой баланс',incomes:'Доходы',spending:'Расходы',income:'Доход',expense:'Расход',noData:'Пока нет данных',
+    noDataText:'Добавьте первую операцию, чтобы начать\nотслеживать доходы и расходы',amount:'Сумма',category:'Категория',tapSelect:'Выбрать',
+    additional:'Дополнительно',today:'Сегодня',note:'Заметка',add:'Добавить',done:'Готово',settings:'Настройки',categories:'Категории',currency:'Валюта',
+    language:'Язык',reset:'Сбросить данные',catName:'Название категории',resetTitle:'Сбросить все данные?',
+    resetText:'Все ваши операции будут удалены навсегда. Отменить это действие нельзя.',yesReset:'Да, сбросить',no:'Нет',
+    months:['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'],
+    wheel:['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'],
+    date:(d,m)=>d+' '+m, cur:{RSD:'Сербский динар',RUB:'Российский рубль',EUR:'Евро',USD:'Доллар США'}},
+  sr:{sync:'GitHub sinhronizacija',token:'Pristupni token',repoLab:'Repozitorijum',fileLab:'Fajl sa podacima',syncSave:'Sačuvaj i sinhronizuj',syncOff:'Isključeno',syncOk:'Sinhronizovano',syncErr:'Greška',syncing:'Sinhronizacija…',syncHint:'Token ostaje samo na ovom telefonu. Koristite fine-grained token sa pristupom Contents: read and write samo za ovaj repozitorijum.',disconnect:'Isključi',syncAuth:'Token nije prihvaćen — proverite ga i pristup repozitorijumu',syncNet:'Nema veze — izmene su sačuvane na telefonu i biće poslate kasnije',segInc:'Prihodi',segExp:'Rashodi',incCats:'Kategorije prihoda',expCats:'Kategorije rashoda',newCat:'Nova kategorija',editCat:'Izmeni kategoriju',catNameLab:'Emodži i naziv',catNm:'Naziv',subcats:'Potkategorije',addSub:'Dodaj potkategoriju',save:'Sačuvaj',delCat:'Obriši kategoriju',delTitle:'Obrisati kategoriju?',delText:'Prethodne transakcije zadržaće njen naziv i emodži.',yesDel:'Da, obriši',uncat:'Bez kategorije',noMonth:'Nema transakcija u ovom mesecu',adjTitle:'Stanje',adjLabel:'Korekcija stanja',adjHint:'Izmena stanja ovde se neće prikazati u transakcijama',apply:'Primeni',month:'Mesec',name:'Srpski',balance:'Moje stanje',incomes:'Prihodi',spending:'Rashodi',income:'Prihod',expense:'Rashod',noData:'Još nema podataka',
+    noDataText:'Dodajte prvu transakciju da biste počeli\nda pratite prihode i rashode',amount:'Iznos',category:'Kategorija',tapSelect:'Izaberite',
+    additional:'Dodatno',today:'Danas',note:'Beleška',add:'Dodaj',done:'Gotovo',settings:'Podešavanja',categories:'Kategorije',currency:'Valuta',
+    language:'Jezik',reset:'Resetuj podatke',catName:'Naziv kategorije',resetTitle:'Resetovati sve podatke?',
+    resetText:'Sve vaše transakcije biće trajno obrisane. Ovo se ne može poništiti.',yesReset:'Da, resetuj',no:'Ne',
+    months:['januar','februar','mart','april','maj','jun','jul','avgust','septembar','oktobar','novembar','decembar'],
+    wheel:['Januar','Februar','Mart','April','Maj','Jun','Jul','Avgust','Septembar','Oktobar','Novembar','Decembar'],
+    date:(d,m)=>d+'. '+m, cur:{RSD:'Srpski dinar',RUB:'Ruska rublja',EUR:'Evro',USD:'Američki dolar'}},
+  es:{sync:'Sincronización con GitHub',token:'Token de acceso',repoLab:'Repositorio',fileLab:'Archivo de datos',syncSave:'Guardar y sincronizar',syncOff:'Desactivado',syncOk:'Sincronizado',syncErr:'Error',syncing:'Sincronizando…',syncHint:'El token solo se guarda en este teléfono. Usa un token fine-grained con acceso Contents: read and write solo a este repositorio.',disconnect:'Desconectar',syncAuth:'Token rechazado: revísalo y su acceso al repositorio',syncNet:'Sin conexión: los cambios se guardan en el teléfono y se enviarán después',segInc:'Ingresos',segExp:'Gastos',incCats:'Categorías de ingresos',expCats:'Categorías de gastos',newCat:'Nueva categoría',editCat:'Editar categoría',catNameLab:'Emoji y nombre',catNm:'Nombre',subcats:'Subcategorías',addSub:'Añadir subcategoría',save:'Guardar',delCat:'Eliminar categoría',delTitle:'¿Eliminar esta categoría?',delText:'Las transacciones anteriores conservarán su nombre y emoji.',yesDel:'Sí, eliminar',uncat:'Sin categoría',noMonth:'No hay transacciones este mes',adjTitle:'Saldo',adjLabel:'Ajuste de saldo',adjHint:'El ajuste del saldo no aparecerá en tus transacciones',apply:'Aplicar',month:'Mes',name:'Español',balance:'Mi saldo',incomes:'Ingresos',spending:'Gastos',income:'Ingreso',expense:'Gasto',noData:'Aún no hay datos',
+    noDataText:'Añade tu primera transacción para empezar\na controlar tus ingresos y gastos',amount:'Importe',category:'Categoría',tapSelect:'Toca para elegir',
+    additional:'Adicional',today:'Hoy',note:'Nota',add:'Añadir',done:'Listo',settings:'Ajustes',categories:'Categorías',currency:'Moneda',
+    language:'Idioma',reset:'Restablecer datos',catName:'Nombre de categoría',resetTitle:'¿Restablecer todos los datos?',
+    resetText:'Todas tus transacciones se eliminarán para siempre. No se puede deshacer.',yesReset:'Sí, restablecer',no:'No',
+    months:['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],
+    wheel:['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'],
+    date:(d,m)=>d+' de '+m, cur:{RSD:'Dinar serbio',RUB:'Rublo ruso',EUR:'Euro',USD:'Dólar estadounidense'}}
+};
+const CURS=[['RSD','RSD'],['RUB','₽'],['EUR','€'],['USD','$']];
+const KEY='ft.tx.v1',PREF='ft.prefs.v1',DB='ft.db.v1';
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>iso(new Date());
+const fmt=n=>String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* All data is one JSON document: {version, transactions, adjustments}. Today it lives in localStorage;
+   later load()/save() can read and write the same document from the GitHub project instead. */
+let tx=[],adj=[],cats=null,prefs={cur:'RSD',lang:'en'};
+try{
+  const db=JSON.parse(localStorage.getItem(DB));
+  if(db){tx=db.transactions||[];adj=db.adjustments||[];cats=db.categories||null}
+  else tx=JSON.parse(localStorage.getItem(KEY))||[];
+}catch(e){}
+try{Object.assign(prefs,JSON.parse(localStorage.getItem(PREF))||{})}catch(e){}
+if(!L[prefs.lang])prefs.lang='en';
+const docJSON=()=>JSON.stringify({version:2,updated:new Date().toISOString(),prefs,transactions:tx,adjustments:adj,categories:cats},null,1);
+const saveLocal=()=>{try{localStorage.setItem(DB,JSON.stringify({version:2,transactions:tx,adjustments:adj,categories:cats}));localStorage.removeItem(KEY);localStorage.setItem(PREF,JSON.stringify(prefs))}catch(e){}};
+const save=()=>{saveLocal();if(typeof queuePush==='function')queuePush()};
+const CATN={
+  en:{products:'Products',forHome:'For home',food:'Food',fun:'Entertainments',coffee:'Coffee',market:'Market (veg&fruits)',home:'Home',other:'Other',cats:'Cats',health:'Health',docs:'Documents',tennis:'Tennis',trips:'Trips and vacations',gifts:'Gifts',salary:'Salary',exchange:'Exchange',card:'Bank card',cashback:'Cashback',gift:'Gift'},
+  ru:{products:'Продукты',forHome:'Для дома',food:'Еда',fun:'Развлечения',coffee:'Кофе',market:'Рынок (овощи и фрукты)',home:'Дом',other:'Другое',cats:'Кошки',health:'Здоровье',docs:'Документы',tennis:'Теннис',trips:'Путешествия и отпуск',gifts:'Подарки',salary:'Зарплата',exchange:'Обмен валюты',card:'Банковская карта',cashback:'Кэшбэк',gift:'Подарок'},
+  sr:{products:'Namirnice',forHome:'Za kuću',food:'Hrana',fun:'Zabava',coffee:'Kafa',market:'Pijaca (voće i povrće)',home:'Kuća',other:'Ostalo',cats:'Mačke',health:'Zdravlje',docs:'Dokumenti',tennis:'Tenis',trips:'Putovanja i odmor',gifts:'Pokloni',salary:'Plata',exchange:'Menjačnica',card:'Bankovna kartica',cashback:'Keš bek',gift:'Poklon'},
+  es:{products:'Compras',forHome:'Para el hogar',food:'Comida',fun:'Ocio',coffee:'Café',market:'Mercado (frutas y verduras)',home:'Casa',other:'Otros',cats:'Gatos',health:'Salud',docs:'Documentos',tennis:'Tenis',trips:'Viajes y vacaciones',gifts:'Regalos',salary:'Salario',exchange:'Cambio de divisas',card:'Tarjeta bancaria',cashback:'Reembolso',gift:'Regalo'}
+};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const C=(emoji,key,subs=[])=>({id:uid(),emoji,key,name:CATN.en[key],subs});
+if(!cats)cats={
+  expense:[C('🛒','products',['Maxi','Lidl','SuperVero','Idea','Aroma','Zdrava Hrana']),C('🧴','forHome',['DM','Lilly','Other']),
+    C('🍽️','food',['Restaurant','Cafee','Fast food']),C('🍹','fun',['Bar','Billiard','Club','Cinema','Leisure']),
+    C('☕️','coffee'),C('🍏','market'),C('🏠','home',['Rent','Electricity','Internet','Utilities']),C('💸','other'),
+    C('🐈','cats',['Food','Veterinary']),C('🩺','health',['Pharmacy','Doctors','Dentistry']),C('🧾','docs',['Taxes','Duties','Fines']),
+    C('🎾','tennis',['Matches','Stuff','Tournaments','Training']),C('🗺️','trips',['Hotels','Tickets','Rent a car','Training']),
+    C('🎁','gifts',['Family','Friends','Rent a car','Training'])],
+  income:[C('💼','salary'),C('💶','exchange'),C('💳','card',['BCC','Kaspi','Unicredit','API']),C('🤑','cashback'),C('🎈','gift')]
+};
+/* categories saved before keys existed: match the original English names once */
+{const rev={};for(const[k,v]of Object.entries(CATN.en))rev[v]=k;
+ for(const c of [...cats.income,...cats.expense])if(!('key' in c)&&rev[c.name])c.key=rev[c.name];}
+const catLabel=c=>(c&&c.key&&CATN[prefs.lang]&&CATN[prefs.lang][c.key])||(c&&c.name)||'';
+const findCat=id=>cats.income.find(c=>c.id===id)||cats.expense.find(c=>c.id===id);
+const ym=d=>d.slice(0,7);
+const nowYM=()=>today().slice(0,7);
+let viewYM=null; /* null = current month */
+const balance=()=>tx.reduce((s,t)=>s+(t.type==='income'?t.amount:-t.amount),0)+adj.reduce((s,a)=>s+a.delta,0);
+const monthName=k=>{const t=T(),[y,m]=k.split('-').map(Number);return (t.wheel||t.months)[m-1]+(y!==new Date().getFullYear()?' '+y:'')};
+const T=()=>L[prefs.lang];
+const sym=()=>CURS.find(c=>c[0]===prefs.cur)[1];
+const money=n=>(n<0?'-':'')+fmt(n)+' '+sym();
+
+/* ---------- texts ---------- */
+function applyLang(){
+  const t=T();
+  document.documentElement.lang=prefs.lang;
+  document.querySelectorAll('[data-i]').forEach(el=>{if(t[el.dataset.i]!=null)el.textContent=t[el.dataset.i]});
+  $('curVal').textContent=sym();
+  $('langVal').textContent=t.name;
+  if(typeof setGh==='function'&&$('syncVal'))setGh(ghState,ghMsg);
+  $('dMon').innerHTML=(t.wheel||t.months).map(m=>`<div>${m}</div>`).join('');
+  setAmount(amt.value);
+  if(typeof showNote==='function')showNote();
+  if(typeof showCat==='function'){showCat();renderCats();if(csheet.classList.contains('on'))drawPicker();$('eName').placeholder=t.catNm;$('eSub').placeholder=t.addSub}
+  render();
+}
+
+/* ---------- home ---------- */
+const dayLabel=k=>{const t=T();if(k===today())return t.today;const [y,m,d]=k.split('-').map(Number);return t.date(d,t.months[m-1])+(y!==new Date().getFullYear()?' '+y:'')};
+function render(){
+  const month=viewYM||nowYM(),list=tx.filter(t=>ym(t.date)===month);
+  let inc=0,exp=0;
+  for(const t of list){t.type==='income'?inc+=t.amount:exp+=t.amount}
+  $('bal').textContent=money(balance());
+  $('totIn').textContent=money(inc);
+  $('totEx').textContent=money(exp);
+  $('mwrap').hidden=!(tx.length||viewYM);
+  $('mtabTxt').textContent=monthName(month);
+  $('mtab').classList.toggle('act',!!viewYM);
+  const has=list.length>0;
+  $('list').hidden=!has;$('empty').hidden=has;
+  /* first run keeps the designed empty state; an empty month gets a short title only */
+  const first=!tx.length,t=T();
+  $('emTitle').textContent=first?t.noData:t.noMonth;
+  $('emText').textContent=first?t.noDataText:'';
+  $('emText').hidden=!first;
+  if(!has){$('list').innerHTML='';return}
+  const sorted=[...list].sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created);
+  let html='',cur=null;
+  for(const t of sorted){
+    if(t.date!==cur){cur=t.date;html+=`<h3 class="day">${esc(dayLabel(cur))}</h3>`}
+    const c=t.cat?(findCat(t.cat.id)||t.cat):null;
+    const line=t.sub&&t.note?`${t.sub} (${t.note})`:t.sub?t.sub:t.note?`(${t.note})`:'';
+    const sub=line?`<i>${esc(line)}</i>`:'';
+    html+=`<div class="row"><div class="ico">${esc(c?c.emoji:'🏷️')}</div><div class="mid"><b>${esc(c?catLabel(c):T().uncat)}</b>${sub}</div><div class="sum${t.type==='income'?' in':''}">${t.type==='income'?'+':'-'}${fmt(t.amount)} ${esc(sym())}</div></div>`;
+  }
+  $('list').innerHTML=html;
+}
+
+/* ---------- screens ---------- */
+$('toSettings').onclick=()=>{$('home').hidden=true;$('settings').hidden=false};
+$('back').onclick=()=>{$('settings').hidden=true;$('home').hidden=false};
+
+/* ---------- overlays ---------- */
+const veil=$('veil'),sheet=$('sheet'),pick=$('pick'),modal=$('confirm'),wheel=$('wheel'),amt=$('amt'),note=$('note');
+let mode='expense',value=0,sel={m:0,d:1};
+function closeAll(){
+  if(document.activeElement)document.activeElement.blur();
+  closeWheel(true);
+  for(const el of [sheet,pick,modal,$('msheet'),$('csheet'),$('esheet'),$('ssheet')])el.classList.remove('on');
+  closeEmo();
+  sheet.classList.remove('tall');veil.classList.remove('on','up');
+}
+veil.onclick=closeAll;
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeAll);
+
+/* add sheet */
+function setAmount(raw){
+  const digits=String(raw).replace(/\D/g,'').replace(/^0+/,'').slice(0,12);
+  value=digits?Number(digits):0;
+  const f=digits?fmt(value):'';
+  amt.value=f;$('mir').textContent=f;
+  amt.style.width=(f?$('mir').getBoundingClientRect().width+1:2)+'px';
+  $('cur').textContent=digits?' '+sym():'0 '+sym();
+  $('cur').className=digits?'':'ph';
+  updAdd();
+}
+amt.addEventListener('input',()=>setAmount(amt.value));
+$('amtFld').addEventListener('click',()=>amt.focus());
+
+const dateText=()=>{const n=new Date(),t=T();return (sel.m===n.getMonth()&&sel.d===n.getDate())?t.today:t.date(sel.d,t.months[sel.m])};
+function openAdd(type){
+  mode=type;const t=T();
+  sheet.className='sheet scroll '+({income:'inc',expense:'exp',adjust:'adj'}[type]);
+  $('shTitle').textContent=type==='adjust'?t.adjTitle:t[type];
+  $('amtLab').textContent=type==='adjust'?t.adjLabel:t.amount;
+  const ic={income:'<path d="M10 4v12M4 10h12"/>',expense:'<path d="M4 10h12"/>'}[type];
+  $('add').innerHTML=(ic?`<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round">${ic}</svg>`:'')+`<span>${esc(type==='adjust'?t.apply:t.add)}</span>`;
+  selCat=null;selSub=null;showCat();setAmount(type==='adjust'?String(Math.max(0,balance())):'');note.value='';showNote();
+  const n=new Date();sel={m:n.getMonth(),d:n.getDate()};
+  $('dateTxt').textContent=dateText();
+  sheet.scrollTop=0;
+  veil.classList.add('on');
+  requestAnimationFrame(()=>sheet.classList.add('on'));
+}
+document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openAdd(b.dataset.open));
+$('bal').onclick=()=>openAdd('adjust');
+
+const tallOn=()=>sheet.classList.add('tall');
+const tallOff=()=>{if(!wheel.classList.contains('on')&&!document.activeElement.matches('#amt,#note')){sheet.classList.remove('tall');sheet.scrollTop=0}};
+for(const el of [amt,note]){
+  el.addEventListener('focus',()=>{closeWheel(true);tallOn();pin();setTimeout(pin,300)});
+  el.addEventListener('blur',()=>setTimeout(tallOff,80));
+  el.addEventListener('keydown',e=>{if(e.key==='Enter')el.blur()});
+}
+/* keep the focused field and the Add button in view inside the sheet */
+function reveal(el){
+  const add=$('add'),sb=sheet.getBoundingClientRect(),ab=add.getBoundingClientRect();
+  if(ab.bottom>sb.bottom-16)sheet.scrollTop+=ab.bottom-(sb.bottom-16);
+  const eb=el.closest('.fld').getBoundingClientRect();
+  if(eb.top<sb.top+8)sheet.scrollTop-=sb.top+8-eb.top;
+}
+
+/* Note: typing goes into an invisible input pinned near the top of the screen, so iOS never scrolls
+   the page or the sheet to reveal it; the Note field just mirrors the text with its own caret */
+const noteFld=$('noteView').closest('.fld'),noteTxt=$('noteTxt'),noteView=$('noteView');
+function showNote(){
+  const v=note.value;
+  noteTxt.textContent=v||T().note;noteTxt.classList.toggle('ph',!v);
+  noteTxt.scrollLeft=noteTxt.scrollWidth;
+}
+function focusNote(e){
+  e.preventDefault();
+  if(document.activeElement===note)return;
+  if(document.activeElement!==amt){closeWheel(true);tallOn()}
+  note.focus({preventScroll:true});
+  pin();
+}
+noteFld.addEventListener('touchend',focusNote,{passive:false});
+noteFld.addEventListener('mousedown',focusNote);
+note.addEventListener('input',showNote);
+note.addEventListener('focus',()=>{noteView.classList.add('on');showNote()});
+note.addEventListener('blur',()=>{noteView.classList.remove('on');showNote()});
+
+$('add').onclick=()=>{
+  if(mode==='adjust'){
+    const d=value-balance();
+    if(d)adj.push({id:Date.now().toString(36),delta:d,date:today(),created:Date.now()});
+    save();render();closeAll();return;
+  }
+  if(!value||!selCat)return;
+  const y=new Date().getFullYear();
+  tx.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),type:mode,amount:value,
+    date:y+'-'+pad(sel.m+1)+'-'+pad(sel.d),note:note.value.trim(),
+    cat:selCat?{id:selCat.id,emoji:selCat.emoji,name:selCat.name,key:selCat.key||null}:null,sub:selSub||null,created:Date.now()});
+  save();render();closeAll();
+};
+
+/* date wheel: day + month, current year, vertical only */
+const dDay=$('dDay'),dMon=$('dMon'),ROW=40;
+const dim=m=>new Date(new Date().getFullYear(),m+1,0).getDate();
+function fillDays(){
+  const n=dim(sel.m);if(sel.d>n)sel.d=n;
+  if(dDay.children.length!==n)dDay.innerHTML=Array.from({length:n},(_,i)=>`<div>${i+1}</div>`).join('');
+}
+function paint(drum){
+  const c=drum.scrollTop/ROW;
+  [...drum.children].forEach((el,i)=>{const d=Math.abs(i-c);el.classList.toggle('sel',d<.5);el.classList.toggle('far',d>=1.5)});
+}
+function snap(drum,idx,smooth){drum.scrollTo({top:idx*ROW,left:0,behavior:smooth?'smooth':'auto'});paint(drum)}
+let tD,tM;
+dDay.addEventListener('scroll',()=>{dDay.scrollLeft=0;paint(dDay);clearTimeout(tD);tD=setTimeout(()=>{
+  sel.d=Math.min(dim(sel.m),Math.round(dDay.scrollTop/ROW)+1);$('dateTxt').textContent=dateText()},90)},{passive:true});
+dMon.addEventListener('scroll',()=>{dMon.scrollLeft=0;paint(dMon);clearTimeout(tM);tM=setTimeout(()=>{
+  const m=Math.round(dMon.scrollTop/ROW);if(m!==sel.m){sel.m=m;fillDays();snap(dDay,sel.d-1)}
+  $('dateTxt').textContent=dateText()},90)},{passive:true});
+dDay.addEventListener('click',e=>{const i=[...dDay.children].indexOf(e.target);if(i>=0)snap(dDay,i,true)});
+dMon.addEventListener('click',e=>{const i=[...dMon.children].indexOf(e.target);if(i>=0)snap(dMon,i,true)});
+
+function openWheel(){
+  if(document.activeElement)document.activeElement.blur();
+  $('whYear').textContent=new Date().getFullYear();
+  fillDays();wheel.classList.add('on');
+  requestAnimationFrame(()=>{
+    document.documentElement.style.setProperty('--kb',wheel.offsetHeight+'px');tallOn();
+    snap(dMon,sel.m);snap(dDay,sel.d-1);setTimeout(()=>reveal($('dateBtn')),300);
+  });
+}
+function closeWheel(silent){
+  wheel.classList.remove('on');document.documentElement.style.setProperty('--kb','0px');
+  if(!silent)tallOff();
+}
+$('dateBtn').onclick=()=>wheel.classList.contains('on')?closeWheel():openWheel();
+$('whDone').onclick=()=>closeWheel();
+
+/* month tab + month wheel */
+const dM2=$('dM2'),msheet=$('msheet');let mItems=[];
+function openMonths(){
+  const n=new Date();let y=n.getFullYear(),m=n.getMonth();
+  const first=tx.reduce((a,t)=>ym(t.date)<a?ym(t.date):a,nowYM());
+  const start=new Date(y,m-11,1),fy=+first.slice(0,4),fm=+first.slice(5,7)-1;
+  let d=new Date(Math.min(start,new Date(fy,fm,1)));
+  mItems=[];
+  while(d<=n){mItems.push(d.getFullYear()+'-'+pad(d.getMonth()+1));d=new Date(d.getFullYear(),d.getMonth()+1,1)}
+  const t=T(),W=t.wheel||t.months;
+  dM2.innerHTML=mItems.map(k=>`<div>${esc(W[+k.slice(5)-1]+' '+k.slice(0,4))}</div>`).join('');
+  veil.classList.add('on');msheet.classList.add('on');
+  requestAnimationFrame(()=>snap(dM2,Math.max(0,mItems.indexOf(viewYM||nowYM()))));
+}
+dM2.addEventListener('scroll',()=>{dM2.scrollLeft=0;paint(dM2)},{passive:true});
+dM2.addEventListener('click',e=>{const i=[...dM2.children].indexOf(e.target);if(i>=0)snap(dM2,i,true)});
+$('mApply').onclick=()=>{
+  const k=mItems[Math.min(mItems.length-1,Math.max(0,Math.round(dM2.scrollTop/ROW)))];
+  viewYM=k===nowYM()?null:k;$('list').scrollTop=0;render();closeAll();
+};
+$('mtab').onclick=e=>{
+  if(viewYM&&e.target.closest('#mclear')){viewYM=null;$('list').scrollTop=0;render();return}
+  openMonths();
+};
+
+/* settings: currency + language pickers */
+const CHECK='<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4 10.5l4 4 8-9" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function openPick(kind){
+  const t=T();
+  $('pkTitle').textContent=kind==='cur'?t.currency:t.language;
+  const items=kind==='cur'?CURS.map(([k,s])=>[k,s,t.cur[k]]):Object.keys(L).map(k=>[k,L[k].name,'']);
+  const curr=kind==='cur'?prefs.cur:prefs.lang;
+  $('opts').innerHTML=items.map(([k,a,b])=>`<button data-k="${k}" class="${k===curr?'on':''}"><b>${esc(a)}</b><span>${esc(b)}</span>${CHECK}</button>`).join('');
+  $('opts').onclick=e=>{
+    const b=e.target.closest('button');if(!b)return;
+    prefs[kind]=b.dataset.k;save();applyLang();closeAll();
+  };
+  veil.classList.add('on');requestAnimationFrame(()=>pick.classList.add('on'));
+}
+$('setCur').onclick=()=>openPick('cur');
+$('setLang').onclick=()=>openPick('lang');
+
+/* reset */
+let onYes=null;
+function ask(title,text,yes,fn){
+  $('cfTitle').textContent=title;$('cfText').textContent=text;$('cfYes').textContent=yes;onYes=fn;
+  veil.classList.add('on','up');modal.classList.add('on');
+}
+$('setReset').onclick=()=>{const t=T();ask(t.resetTitle,t.resetText,t.yesReset,()=>{
+  tx=[];adj=[];viewYM=null;save();render();closeAll();$('settings').hidden=true;$('home').hidden=false})};
+$('cfNo').onclick=()=>{modal.classList.remove('on');veil.classList.remove('up');if(!document.querySelector('.sheet.on'))veil.classList.remove('on')};
+$('cfYes').onclick=()=>{const f=onYes;onYes=null;f&&f()};
+
+
+/* ---------- categories ---------- */
+let selCat=null,selSub=null;
+function updAdd(){$('add').disabled=mode!=='adjust'&&(!value||!selCat)}
+function showCat(){
+  const t=T();
+  if(selCat)$('catEm').textContent=selCat.emoji;
+  else $('catEm').innerHTML='<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="#000" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  $('catTxt').textContent=selCat?catLabel(selCat)+(selSub?` (${selSub})`:''):t.tapSelect;
+  $('catTxt').className=selCat?'':'ph';
+  updAdd();
+}
+const CK='<svg class="ck" width="24" height="24" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7" fill="none" stroke="#31aa3f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const cardHTML=(c,selId,selS)=>`<div class="ccard${c.id===selId?' sel':''}" data-id="${esc(c.id)}" role="button">
+  <div class="hd"><span class="em">${esc(c.emoji)}</span><span class="nm">${esc(catLabel(c))}</span>${c.id===selId?CK:''}</div>
+  ${c.subs.length?`<div class="chips scroll hs">${c.subs.map(s=>`<button class="chip${c.id===selId&&s===selS?' sel':''}" data-sub="${esc(s)}">${esc(s)}</button>`).join('')}</div>`:''}</div>`;
+
+/* picker sheet from the add sheet */
+const csheet=$('csheet');
+function openPicker(){
+  if(document.activeElement)document.activeElement.blur();
+  closeWheel(true);
+  $('csTitle').textContent=mode==='income'?T().incCats:T().expCats;
+  drawPicker();$('cpList').scrollTop=0;
+  csheet.classList.add('on');
+}
+function drawPicker(){$('cpList').innerHTML=cats[mode].map(c=>cardHTML(c,selCat&&selCat.id,selSub)).join('')}
+$('catFld').onclick=openPicker;
+$('csClose').onclick=()=>csheet.classList.remove('on');
+$('cpList').onclick=e=>{
+  const card=e.target.closest('.ccard');if(!card)return;
+  const c=cats[mode].find(x=>x.id===card.dataset.id);if(!c)return;
+  const chip=e.target.closest('.chip');
+  if(chip){const s=chip.dataset.sub;const same=selCat&&selCat.id===c.id&&selSub===s;selCat=c;selSub=same?null:s}
+  else{selCat=c;selSub=null}
+  drawPicker();showCat();
+  if((chip&&selSub)||!c.subs.length)setTimeout(()=>csheet.classList.remove('on'),220);
+};
+
+/* categories screen */
+let catType='expense';
+function renderCats(){
+  $('seg').classList.toggle('r',catType==='expense');
+  $('catList').innerHTML=cats[catType].map(c=>cardHTML(c)).join('');
+}
+$('setCats').onclick=()=>{catType='expense';renderCats();$('settings').hidden=true;$('cats').hidden=false;$('catList').scrollTop=0};
+$('catsBack').onclick=()=>{setRO(false);$('cats').hidden=true;$('settings').hidden=false};
+$('seg').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.t===catType)return;setRO(false);catType=b.dataset.t;renderCats();$('catList').scrollTop=0};
+$('catList').onclick=e=>{
+  if(ro||Date.now()-dropAt<400)return;
+  const card=e.target.closest('.ccard');if(card)openEditor(cats[catType].find(c=>c.id===card.dataset.id));
+};
+$('catAdd').onclick=()=>ro?setRO(false):openEditor(null);
+
+/* reorder: hold 450 ms to start; then drag any card; check button or a tap on empty space ends it */
+let ro=false,drag=null,hold=null,dropAt=0;
+const catList=$('catList');
+function setRO(on){ro=on;$('cats').classList.toggle('ro',on);$('catAdd').setAttribute('aria-label',on?'Done':'Add category')}
+catList.addEventListener('pointerdown',e=>{
+  const card=e.target.closest('.ccard');
+  if(!card){if(ro&&e.target===catList)setRO(false);return}
+  if(ro){startDrag(card,e);return}
+  const x0=e.clientX,y0=e.clientY;
+  const cancel=()=>{clearTimeout(hold);hold=null;catList.removeEventListener('pointermove',mv);catList.removeEventListener('pointerup',cancel);catList.removeEventListener('pointercancel',cancel)};
+  const mv=ev=>{if(Math.abs(ev.clientX-x0)>8||Math.abs(ev.clientY-y0)>8)cancel()};
+  catList.addEventListener('pointermove',mv);catList.addEventListener('pointerup',cancel);catList.addEventListener('pointercancel',cancel);
+  hold=setTimeout(()=>{cancel();setRO(true);startDrag(card,{clientY:y0,pointerId:e.pointerId})},450);
+});
+function startDrag(card,e){
+  const cards=[...catList.children],i=cards.indexOf(card);
+  const rects=cards.map(c=>({top:c.offsetTop,h:c.offsetHeight}));
+  drag={card,cards,i,to:i,rects,y0:e.clientY,s0:catList.scrollTop,y:e.clientY,gap:20,raf:0};
+  card.classList.add('drag');
+  try{card.setPointerCapture&&e.pointerId!=null&&card.setPointerCapture(e.pointerId)}catch(_){}
+  addEventListener('pointermove',onDrag);addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
+  drag.raf=requestAnimationFrame(autoScroll);
+}
+function layoutDrag(){
+  const d=drag,dy=d.y-d.y0+(catList.scrollTop-d.s0);
+  d.card.style.transform=`translateY(${dy}px)`;
+  const me=d.rects[d.i],center=me.top+me.h/2+dy;
+  let to=0;
+  d.rects.forEach((r,j)=>{if(j!==d.i&&r.top+r.h/2<center)to++});
+  d.to=to;
+  const shift=me.h+d.gap;
+  d.cards.forEach((c,j)=>{
+    if(j===d.i)return;
+    let t=0;
+    if(d.i<d.to&&j>d.i&&j<=d.to)t=-shift;
+    if(d.i>d.to&&j<d.i&&j>=d.to)t=shift;
+    c.style.transform=t?`translateY(${t}px)`:'';
+  });
+}
+function onDrag(e){if(!drag)return;drag.y=e.clientY;layoutDrag()}
+function autoScroll(){
+  if(!drag)return;
+  const r=catList.getBoundingClientRect(),edge=70;let v=0;
+  if(drag.y<r.top+edge)v=-Math.ceil((r.top+edge-drag.y)/7);
+  else if(drag.y>r.bottom-edge)v=Math.ceil((drag.y-(r.bottom-edge))/7);
+  if(v){const b=catList.scrollTop;catList.scrollTop+=v;if(catList.scrollTop!==b)layoutDrag()}
+  drag.raf=requestAnimationFrame(autoScroll);
+}
+function endDrag(){
+  if(!drag)return;
+  const d=drag;drag=null;cancelAnimationFrame(d.raf);
+  removeEventListener('pointermove',onDrag);removeEventListener('pointerup',endDrag);removeEventListener('pointercancel',endDrag);
+  const list=cats[catType],[item]=list.splice(d.i,1);list.splice(d.to,0,item);
+  save();dropAt=Date.now();
+  const st=catList.scrollTop;renderCats();catList.scrollTop=st;
+}
+
+/* editor */
+const esheet=$('esheet');let ed=null;
+function openEditor(c){
+  const t=T();
+  ed=c?{id:c.id,emoji:c.emoji,name:catLabel(c),subs:[...c.subs]}:{id:null,emoji:'🙂',name:'',subs:[]};
+  $('esTitle').textContent=c?t.editCat:t.newCat;
+  $('eEmoji').textContent=ed.emoji;$('eName').value=ed.name;$('eSub').value='';
+  $('eDel').hidden=!c;drawSubs();updSave();esheet.scrollTop=0;
+  veil.classList.add('on');requestAnimationFrame(()=>esheet.classList.add('on'));
+}
+function drawSubs(){$('eSubs').innerHTML=ed.subs.map((s,i)=>`<span class="chip">${esc(s)}<button type="button" data-i="${i}" aria-label="Remove"><svg width="12" height="12" viewBox="0 0 20 20" fill="none"><path d="M5 5l10 10M15 5L5 15" stroke="#9d9d9d" stroke-width="2.4" stroke-linecap="round"/></svg></button></span>`).join('')}
+function updSave(){$('eSave').disabled=!$('eName').value.trim()}
+$('eName').addEventListener('input',updSave);
+$('eName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('eSub').focus({preventScroll:true})}});
+function addSub(){
+  const v=$('eSub').value.trim();if(!v)return;
+  if(!ed.subs.some(s=>s.toLowerCase()===v.toLowerCase()))ed.subs.push(v);
+  $('eSub').value='';drawSubs();
+}
+$('eSubAdd').addEventListener('mousedown',e=>e.preventDefault());
+$('eSubAdd').onclick=()=>{addSub();$('eSub').focus({preventScroll:true})};
+$('eSub').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if($('eSub').value.trim())addSub();else $('eSub').blur()}});
+$('eSubs').onclick=e=>{const b=e.target.closest('button');if(b){ed.subs.splice(+b.dataset.i,1);drawSubs()}};
+for(const el of [$('eName'),$('eSub')])el.addEventListener('focus',()=>{closeEmo();pin();setTimeout(pin,300)});
+$('eSave').onclick=()=>{
+  const name=$('eName').value.trim();if(!name)return;
+  addSub();
+  const list=cats[catType],data={emoji:ed.emoji,name,subs:ed.subs};
+  if(ed.id){const c=list.find(x=>x.id===ed.id);if(c){if(name!==ed.name)c.key=null;else data.name=c.name;Object.assign(c,data)}}
+  else list.push({id:uid(),...data});
+  save();renderCats();render();closeAll();
+};
+$('eDel').onclick=()=>{const t=T();ask(t.delTitle,t.delText,t.yesDel,()=>{
+  cats[catType]=cats[catType].filter(c=>c.id!==ed.id);save();renderCats();render();closeAll();
+})};
+
+/* emoji panel: full Unicode set, base skin tones, grouped like the iOS keyboard */
+const EMO=["😀 😃 😄 😁 😆 😅 🤣 😂 🙂 🙃 🫠 😉 😊 😇 🥰 😍 🤩 😘 😗 ☺️ 😚 😙 🥲 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🫢 🫣 🤫 🤔 🫡 🤐 🤨 😐️ 😑 😶 🫥 😶‍🌫️ 😏 😒 🙄 😬 😮‍💨 🤥 🫨 🙂‍↔️ 🙂‍↕️ 😌 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🤮 🤧 🥵 🥶 🥴 😵 😵‍💫 🤯 🤠 🥳 🥸 😎 🤓 🧐 😕 🫤 😟 🙁 ☹️ 😮 😯 😲 😳 🥺 🥹 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 👿 💀 ☠️ 💩 🤡 👹 👺 👻 👽️ 👾 🤖 😺 😸 😹 😻 😼 😽 🙀 😿 😾 🙈 🙉 🙊 💌 💘 💝 💖 💗 💓 💞 💕 💟 ❣️ 💔 ❤️‍🔥 ❤️‍🩹 ❤️ 🩷 🧡 💛 💚 💙 🩵 💜 🤎 🖤 🩶 🤍 💋 💯 💢 💥 💫 💦 💨 🕳️ 💬 👁️‍🗨️ 🗨️ 🗯️ 💭 💤", "👋 🤚 🖐️ ✋️ 🖖 🫱 🫲 🫳 🫴 🫷 🫸 👌 🤌 🤏 ✌️ 🤞 🫰 🤟 🤘 🤙 👈️ 👉️ 👆️ 🖕 👇️ ☝️ 🫵 👍️ 👎️ ✊️ 👊 🤛 🤜 👏 🙌 🫶 👐 🤲 🤝 🙏 ✍️ 💅 🤳 💪 🦾 🦿 🦵 🦶 👂️ 🦻 👃 🧠 🫀 🫁 🦷 🦴 👀 👁️ 👅 👄 🫦 👶 🧒 👦 👧 🧑 👱 👨 🧔 🧔‍♂️ 🧔‍♀️ 👨‍🦰 👨‍🦱 👨‍🦳 👨‍🦲 👩 👩‍🦰 🧑‍🦰 👩‍🦱 🧑‍🦱 👩‍🦳 🧑‍🦳 👩‍🦲 🧑‍🦲 👱‍♀️ 👱‍♂️ 🧓 👴 👵 🙍 🙍‍♂️ 🙍‍♀️ 🙎 🙎‍♂️ 🙎‍♀️ 🙅 🙅‍♂️ 🙅‍♀️ 🙆 🙆‍♂️ 🙆‍♀️ 💁 💁‍♂️ 💁‍♀️ 🙋 🙋‍♂️ 🙋‍♀️ 🧏 🧏‍♂️ 🧏‍♀️ 🙇 🙇‍♂️ 🙇‍♀️ 🤦 🤦‍♂️ 🤦‍♀️ 🤷 🤷‍♂️ 🤷‍♀️ 🧑‍⚕️ 👨‍⚕️ 👩‍⚕️ 🧑‍🎓 👨‍🎓 👩‍🎓 🧑‍🏫 👨‍🏫 👩‍🏫 🧑‍⚖️ 👨‍⚖️ 👩‍⚖️ 🧑‍🌾 👨‍🌾 👩‍🌾 🧑‍🍳 👨‍🍳 👩‍🍳 🧑‍🔧 👨‍🔧 👩‍🔧 🧑‍🏭 👨‍🏭 👩‍🏭 🧑‍💼 👨‍💼 👩‍💼 🧑‍🔬 👨‍🔬 👩‍🔬 🧑‍💻 👨‍💻 👩‍💻 🧑‍🎤 👨‍🎤 👩‍🎤 🧑‍🎨 👨‍🎨 👩‍🎨 🧑‍✈️ 👨‍✈️ 👩‍✈️ 🧑‍🚀 👨‍🚀 👩‍🚀 🧑‍🚒 👨‍🚒 👩‍🚒 👮 👮‍♂️ 👮‍♀️ 🕵️ 🕵️‍♂️ 🕵️‍♀️ 💂 💂‍♂️ 💂‍♀️ 🥷 👷 👷‍♂️ 👷‍♀️ 🫅 🤴 👸 👳 👳‍♂️ 👳‍♀️ 👲 🧕 🤵 🤵‍♂️ 🤵‍♀️ 👰 👰‍♂️ 👰‍♀️ 🤰 🫃 🫄 🤱 👩‍🍼 👨‍🍼 🧑‍🍼 👼 🎅 🤶 🧑‍🎄 🦸 🦸‍♂️ 🦸‍♀️ 🦹 🦹‍♂️ 🦹‍♀️ 🧙 🧙‍♂️ 🧙‍♀️ 🧚 🧚‍♂️ 🧚‍♀️ 🧛 🧛‍♂️ 🧛‍♀️ 🧜 🧜‍♂️ 🧜‍♀️ 🧝 🧝‍♂️ 🧝‍♀️ 🧞 🧞‍♂️ 🧞‍♀️ 🧟 🧟‍♂️ 🧟‍♀️ 🧌 💆 💆‍♂️ 💆‍♀️ 💇 💇‍♂️ 💇‍♀️ 🚶 🚶‍♂️ 🚶‍♀️ 🚶‍➡️ 🚶‍♀️‍➡️ 🚶‍♂️‍➡️ 🧍 🧍‍♂️ 🧍‍♀️ 🧎 🧎‍♂️ 🧎‍♀️ 🧎‍➡️ 🧎‍♀️‍➡️ 🧎‍♂️‍➡️ 🧑‍🦯 🧑‍🦯‍➡️ 👨‍🦯 👨‍🦯‍➡️ 👩‍🦯 👩‍🦯‍➡️ 🧑‍🦼 🧑‍🦼‍➡️ 👨‍🦼 👨‍🦼‍➡️ 👩‍🦼 👩‍🦼‍➡️ 🧑‍🦽 🧑‍🦽‍➡️ 👨‍🦽 👨‍🦽‍➡️ 👩‍🦽 👩‍🦽‍➡️ 🏃 🏃‍♂️ 🏃‍♀️ 🏃‍➡️ 🏃‍♀️‍➡️ 🏃‍♂️‍➡️ 💃 🕺 🕴️ 👯 👯‍♂️ 👯‍♀️ 🧖 🧖‍♂️ 🧖‍♀️ 🧗 🧗‍♂️ 🧗‍♀️ 🤺 🏇 ⛷️ 🏂️ 🏌️ 🏌️‍♂️ 🏌️‍♀️ 🏄️ 🏄‍♂️ 🏄‍♀️ 🚣 🚣‍♂️ 🚣‍♀️ 🏊️ 🏊‍♂️ 🏊‍♀️ ⛹️ ⛹️‍♂️ ⛹️‍♀️ 🏋️ 🏋️‍♂️ 🏋️‍♀️ 🚴 🚴‍♂️ 🚴‍♀️ 🚵 🚵‍♂️ 🚵‍♀️ 🤸 🤸‍♂️ 🤸‍♀️ 🤼 🤼‍♂️ 🤼‍♀️ 🤽 🤽‍♂️ 🤽‍♀️ 🤾 🤾‍♂️ 🤾‍♀️ 🤹 🤹‍♂️ 🤹‍♀️ 🧘 🧘‍♂️ 🧘‍♀️ 🛀 🛌 🧑‍🤝‍🧑 👭 👫 👬 💏 👩‍❤️‍💋‍👨 👨‍❤️‍💋‍👨 👩‍❤️‍💋‍👩 💑 👩‍❤️‍👨 👨‍❤️‍👨 👩‍❤️‍👩 👨‍👩‍👦 👨‍👩‍👧 👨‍👩‍👧‍👦 👨‍👩‍👦‍👦 👨‍👩‍👧‍👧 👨‍👨‍👦 👨‍👨‍👧 👨‍👨‍👧‍👦 👨‍👨‍👦‍👦 👨‍👨‍👧‍👧 👩‍👩‍👦 👩‍👩‍👧 👩‍👩‍👧‍👦 👩‍👩‍👦‍👦 👩‍👩‍👧‍👧 👨‍👦 👨‍👦‍👦 👨‍👧 👨‍👧‍👦 👨‍👧‍👧 👩‍👦 👩‍👦‍👦 👩‍👧 👩‍👧‍👦 👩‍👧‍👧 🗣️ 👤 👥 🫂 👪️ 🧑‍🧑‍🧒 🧑‍🧑‍🧒‍🧒 🧑‍🧒 🧑‍🧒‍🧒 👣", "🐵 🐒 🦍 🦧 🐶 🐕️ 🦮 🐕‍🦺 🐩 🐺 🦊 🦝 🐱 🐈️ 🐈‍⬛ 🦁 🐯 🐅 🐆 🐴 🫎 🫏 🐎 🦄 🦓 🦌 🦬 🐮 🐂 🐃 🐄 🐷 🐖 🐗 🐽 🐏 🐑 🐐 🐪 🐫 🦙 🦒 🐘 🦣 🦏 🦛 🐭 🐁 🐀 🐹 🐰 🐇 🐿️ 🦫 🦔 🦇 🐻 🐻‍❄️ 🐨 🐼 🦥 🦦 🦨 🦘 🦡 🐾 🦃 🐔 🐓 🐣 🐤 🐥 🐦️ 🐧 🕊️ 🦅 🦆 🦢 🦉 🦤 🪶 🦩 🦚 🦜 🪽 🐦‍⬛ 🪿 🐦‍🔥 🐸 🐊 🐢 🦎 🐍 🐲 🐉 🦕 🦖 🐳 🐋 🐬 🦭 🐟️ 🐠 🐡 🦈 🐙 🐚 🪸 🪼 🦀 🦞 🦐 🦑 🦪 🐌 🦋 🐛 🐜 🐝 🪲 🐞 🦗 🪳 🕷️ 🕸️ 🦂 🦟 🪰 🪱 🦠 💐 🌸 💮 🪷 🏵️ 🌹 🥀 🌺 🌻 🌼 🌷 🪻 🌱 🪴 🌲 🌳 🌴 🌵 🌾 🌿 ☘️ 🍀 🍁 🍂 🍃 🪹 🪺 🍄", "🍇 🍈 🍉 🍊 🍋 🍋‍🟩 🍌 🍍 🥭 🍎 🍏 🍐 🍑 🍒 🍓 🫐 🥝 🍅 🫒 🥥 🥑 🍆 🥔 🥕 🌽 🌶️ 🫑 🥒 🥬 🥦 🧄 🧅 🥜 🫘 🌰 🫚 🫛 🍄‍🟫 🍞 🥐 🥖 🫓 🥨 🥯 🥞 🧇 🧀 🍖 🍗 🥩 🥓 🍔 🍟 🍕 🌭 🥪 🌮 🌯 🫔 🥙 🧆 🥚 🍳 🥘 🍲 🫕 🥣 🥗 🍿 🧈 🧂 🥫 🍱 🍘 🍙 🍚 🍛 🍜 🍝 🍠 🍢 🍣 🍤 🍥 🥮 🍡 🥟 🥠 🥡 🍦 🍧 🍨 🍩 🍪 🎂 🍰 🧁 🥧 🍫 🍬 🍭 🍮 🍯 🍼 🥛 ☕️ 🫖 🍵 🍶 🍾 🍷 🍸️ 🍹 🍺 🍻 🥂 🥃 🫗 🥤 🧋 🧃 🧉 🧊 🥢 🍽️ 🍴 🥄 🔪 🫙 🏺", "🌍️ 🌎️ 🌏️ 🌐 🗺️ 🗾 🧭 🏔️ ⛰️ 🌋 🗻 🏕️ 🏖️ 🏜️ 🏝️ 🏞️ 🏟️ 🏛️ 🏗️ 🧱 🪨 🪵 🛖 🏘️ 🏚️ 🏠️ 🏡 🏢 🏣 🏤 🏥 🏦 🏨 🏩 🏪 🏫 🏬 🏭️ 🏯 🏰 💒 🗼 🗽 ⛪️ 🕌 🛕 🕍 ⛩️ 🕋 ⛲️ ⛺️ 🌁 🌃 🏙️ 🌄 🌅 🌆 🌇 🌉 ♨️ 🎠 🛝 🎡 🎢 💈 🎪 🚂 🚃 🚄 🚅 🚆 🚇️ 🚈 🚉 🚊 🚝 🚞 🚋 🚌 🚍️ 🚎 🚐 🚑️ 🚒 🚓 🚔️ 🚕 🚖 🚗 🚘️ 🚙 🛻 🚚 🚛 🚜 🏎️ 🏍️ 🛵 🦽 🦼 🛺 🚲️ 🛴 🛹 🛼 🚏 🛣️ 🛤️ 🛢️ ⛽️ 🛞 🚨 🚥 🚦 🛑 🚧 ⚓️ 🛟 ⛵️ 🛶 🚤 🛳️ ⛴️ 🛥️ 🚢 ✈️ 🛩️ 🛫 🛬 🪂 💺 🚁 🚟 🚠 🚡 🛰️ 🚀 🛸 🛎️ 🧳 ⌛️ ⏳️ ⌚️ ⏰️ ⏱️ ⏲️ 🕰️ 🕛️ 🕧️ 🕐️ 🕜️ 🕑️ 🕝️ 🕒️ 🕞️ 🕓️ 🕟️ 🕔️ 🕠️ 🕕️ 🕡️ 🕖️ 🕢️ 🕗️ 🕣️ 🕘️ 🕤️ 🕙️ 🕥️ 🕚️ 🕦️ 🌑 🌒 🌓 🌔 🌕️ 🌖 🌗 🌘 🌙 🌚 🌛 🌜️ 🌡️ ☀️ 🌝 🌞 🪐 ⭐️ 🌟 🌠 🌌 ☁️ ⛅️ ⛈️ 🌤️ 🌥️ 🌦️ 🌧️ 🌨️ 🌩️ 🌪️ 🌫️ 🌬️ 🌀 🌈 🌂 ☂️ ☔️ ⛱️ ⚡️ ❄️ ☃️ ⛄️ ☄️ 🔥 💧 🌊", "🎃 🎄 🎆 🎇 🧨 ✨️ 🎈 🎉 🎊 🎋 🎍 🎎 🎏 🎐 🎑 🧧 🎀 🎁 🎗️ 🎟️ 🎫 🎖️ 🏆️ 🏅 🥇 🥈 🥉 ⚽️ ⚾️ 🥎 🏀 🏐 🏈 🏉 🎾 🥏 🎳 🏏 🏑 🏒 🥍 🏓 🏸 🥊 🥋 🥅 ⛳️ ⛸️ 🎣 🤿 🎽 🎿 🛷 🥌 🎯 🪀 🪁 🔫 🎱 🔮 🪄 🎮️ 🕹️ 🎰 🎲 🧩 🧸 🪅 🪩 🪆 ♠️ ♥️ ♦️ ♣️ ♟️ 🃏 🀄️ 🎴 🎭️ 🖼️ 🎨 🧵 🪡 🧶 🪢", "👓️ 🕶️ 🥽 🥼 🦺 👔 👕 👖 🧣 🧤 🧥 🧦 👗 👘 🥻 🩱 🩲 🩳 👙 👚 🪭 👛 👜 👝 🛍️ 🎒 🩴 👞 👟 🥾 🥿 👠 👡 🩰 👢 🪮 👑 👒 🎩 🎓️ 🧢 🪖 ⛑️ 📿 💄 💍 💎 🔇 🔈️ 🔉 🔊 📢 📣 📯 🔔 🔕 🎼 🎵 🎶 🎙️ 🎚️ 🎛️ 🎤 🎧️ 📻️ 🎷 🪗 🎸 🎹 🎺 🎻 🪕 🥁 🪘 🪇 🪈 📱 📲 ☎️ 📞 📟️ 📠 🔋 🪫 🔌 💻️ 🖥️ 🖨️ ⌨️ 🖱️ 🖲️ 💽 💾 💿️ 📀 🧮 🎥 🎞️ 📽️ 🎬️ 📺️ 📷️ 📸 📹️ 📼 🔍️ 🔎 🕯️ 💡 🔦 🏮 🪔 📔 📕 📖 📗 📘 📙 📚️ 📓 📒 📃 📜 📄 📰 🗞️ 📑 🔖 🏷️ 💰️ 🪙 💴 💵 💶 💷 💸 💳️ 🧾 💹 ✉️ 📧 📨 📩 📤️ 📥️ 📦️ 📫️ 📪️ 📬️ 📭️ 📮 🗳️ ✏️ ✒️ 🖋️ 🖊️ 🖌️ 🖍️ 📝 💼 📁 📂 🗂️ 📅 📆 🗒️ 🗓️ 📇 📈 📉 📊 📋️ 📌 📍 📎 🖇️ 📏 📐 ✂️ 🗃️ 🗄️ 🗑️ 🔒️ 🔓️ 🔏 🔐 🔑 🗝️ 🔨 🪓 ⛏️ ⚒️ 🛠️ 🗡️ ⚔️ 💣️ 🪃 🏹 🛡️ 🪚 🔧 🪛 🔩 ⚙️ 🗜️ ⚖️ 🦯 🔗 ⛓️‍💥 ⛓️ 🪝 🧰 🧲 🪜 ⚗️ 🧪 🧫 🧬 🔬 🔭 📡 💉 🩸 💊 🩹 🩼 🩺 🩻 🚪 🛗 🪞 🪟 🛏️ 🛋️ 🪑 🚽 🪠 🚿 🛁 🪤 🪒 🧴 🧷 🧹 🧺 🧻 🪣 🧼 🫧 🪥 🧽 🧯 🛒 🚬 ⚰️ 🪦 ⚱️ 🧿 🪬 🗿 🪧 🪪", "🏧 🚮 🚰 ♿️ 🚹️ 🚺️ 🚻 🚼️ 🚾 🛂 🛃 🛄 🛅 ⚠️ 🚸 ⛔️ 🚫 🚳 🚭️ 🚯 🚱 🚷 📵 🔞 ☢️ ☣️ ⬆️ ↗️ ➡️ ↘️ ⬇️ ↙️ ⬅️ ↖️ ↕️ ↔️ ↩️ ↪️ ⤴️ ⤵️ 🔃 🔄 🔙 🔚 🔛 🔜 🔝 🛐 ⚛️ 🕉️ ✡️ ☸️ ☯️ ✝️ ☦️ ☪️ ☮️ 🕎 🔯 🪯 ♈️ ♉️ ♊️ ♋️ ♌️ ♍️ ♎️ ♏️ ♐️ ♑️ ♒️ ♓️ ⛎️ 🔀 🔁 🔂 ▶️ ⏩️ ⏭️ ⏯️ ◀️ ⏪️ ⏮️ 🔼 ⏫️ 🔽 ⏬️ ⏸️ ⏹️ ⏺️ ⏏️ 🎦 🔅 🔆 📶 🛜 📳 📴 ♀️ ♂️ ⚧️ ✖️ ➕️ ➖️ ➗️ 🟰 ♾️ ‼️ ⁉️ ❓️ ❔️ ❕️ ❗️ 〰️ 💱 💲 ⚕️ ♻️ ⚜️ 🔱 📛 🔰 ⭕️ ✅️ ☑️ ✔️ ❌️ ❎️ ➰️ ➿️ 〽️ ✳️ ✴️ ❇️ ©️ ®️ ™️ #️⃣ *️⃣ 0️⃣ 1️⃣ 2️⃣ 3️⃣ 4️⃣ 5️⃣ 6️⃣ 7️⃣ 8️⃣ 9️⃣ 🔟 🔠 🔡 🔢 🔣 🔤 🅰️ 🆎 🅱️ 🆑 🆒 🆓 ℹ️ 🆔 Ⓜ️ 🆕 🆖 🅾️ 🆗 🅿️ 🆘 🆙 🆚 🈁 🈂️ 🈷️ 🈶 🈯️ 🉐 🈹 🈚️ 🈲 🉑 🈸 🈴 🈳 ㊗️ ㊙️ 🈺 🈵 🔴 🟠 🟡 🟢 🔵 🟣 🟤 ⚫️ ⚪️ 🟥 🟧 🟨 🟩 🟦 🟪 🟫 ⬛️ ⬜️ ◼️ ◻️ ◾️ ◽️ ▪️ ▫️ 🔶 🔷 🔸 🔹 🔺 🔻 💠 🔘 🔳 🔲", "🏁 🚩 🎌 🏴 🏳️ 🏳️‍🌈 🏳️‍⚧️ 🏴‍☠️ 🇦🇨 🇦🇩 🇦🇪 🇦🇫 🇦🇬 🇦🇮 🇦🇱 🇦🇲 🇦🇴 🇦🇶 🇦🇷 🇦🇸 🇦🇹 🇦🇺 🇦🇼 🇦🇽 🇦🇿 🇧🇦 🇧🇧 🇧🇩 🇧🇪 🇧🇫 🇧🇬 🇧🇭 🇧🇮 🇧🇯 🇧🇱 🇧🇲 🇧🇳 🇧🇴 🇧🇶 🇧🇷 🇧🇸 🇧🇹 🇧🇻 🇧🇼 🇧🇾 🇧🇿 🇨🇦 🇨🇨 🇨🇩 🇨🇫 🇨🇬 🇨🇭 🇨🇮 🇨🇰 🇨🇱 🇨🇲 🇨🇳 🇨🇴 🇨🇵 🇨🇷 🇨🇺 🇨🇻 🇨🇼 🇨🇽 🇨🇾 🇨🇿 🇩🇪 🇩🇬 🇩🇯 🇩🇰 🇩🇲 🇩🇴 🇩🇿 🇪🇦 🇪🇨 🇪🇪 🇪🇬 🇪🇭 🇪🇷 🇪🇸 🇪🇹 🇪🇺 🇫🇮 🇫🇯 🇫🇰 🇫🇲 🇫🇴 🇫🇷 🇬🇦 🇬🇧 🇬🇩 🇬🇪 🇬🇫 🇬🇬 🇬🇭 🇬🇮 🇬🇱 🇬🇲 🇬🇳 🇬🇵 🇬🇶 🇬🇷 🇬🇸 🇬🇹 🇬🇺 🇬🇼 🇬🇾 🇭🇰 🇭🇲 🇭🇳 🇭🇷 🇭🇹 🇭🇺 🇮🇨 🇮🇩 🇮🇪 🇮🇱 🇮🇲 🇮🇳 🇮🇴 🇮🇶 🇮🇷 🇮🇸 🇮🇹 🇯🇪 🇯🇲 🇯🇴 🇯🇵 🇰🇪 🇰🇬 🇰🇭 🇰🇮 🇰🇲 🇰🇳 🇰🇵 🇰🇷 🇰🇼 🇰🇾 🇰🇿 🇱🇦 🇱🇧 🇱🇨 🇱🇮 🇱🇰 🇱🇷 🇱🇸 🇱🇹 🇱🇺 🇱🇻 🇱🇾 🇲🇦 🇲🇨 🇲🇩 🇲🇪 🇲🇫 🇲🇬 🇲🇭 🇲🇰 🇲🇱 🇲🇲 🇲🇳 🇲🇴 🇲🇵 🇲🇶 🇲🇷 🇲🇸 🇲🇹 🇲🇺 🇲🇻 🇲🇼 🇲🇽 🇲🇾 🇲🇿 🇳🇦 🇳🇨 🇳🇪 🇳🇫 🇳🇬 🇳🇮 🇳🇱 🇳🇴 🇳🇵 🇳🇷 🇳🇺 🇳🇿 🇴🇲 🇵🇦 🇵🇪 🇵🇫 🇵🇬 🇵🇭 🇵🇰 🇵🇱 🇵🇲 🇵🇳 🇵🇷 🇵🇸 🇵🇹 🇵🇼 🇵🇾 🇶🇦 🇷🇪 🇷🇴 🇷🇸 🇷🇺 🇷🇼 🇸🇦 🇸🇧 🇸🇨 🇸🇩 🇸🇪 🇸🇬 🇸🇭 🇸🇮 🇸🇯 🇸🇰 🇸🇱 🇸🇲 🇸🇳 🇸🇴 🇸🇷 🇸🇸 🇸🇹 🇸🇻 🇸🇽 🇸🇾 🇸🇿 🇹🇦 🇹🇨 🇹🇩 🇹🇫 🇹🇬 🇹🇭 🇹🇯 🇹🇰 🇹🇱 🇹🇲 🇹🇳 🇹🇴 🇹🇷 🇹🇹 🇹🇻 🇹🇼 🇹🇿 🇺🇦 🇺🇬 🇺🇲 🇺🇳 🇺🇸 🇺🇾 🇺🇿 🇻🇦 🇻🇨 🇻🇪 🇻🇬 🇻🇮 🇻🇳 🇻🇺 🇼🇫 🇼🇸 🇽🇰 🇾🇪 🇾🇹 🇿🇦 🇿🇲 🇿🇼 🏴󠁧󠁢󠁥󠁮󠁧󠁿 🏴󠁧󠁢󠁳󠁣󠁴󠁿 🏴󠁧󠁢󠁷󠁬󠁳󠁿"];
+const ETABS=['😀','👋','🐻','🍔','⚽️','🚗','💡','🔣','🏁'];
+let emoBuilt=false;
+function buildEmo(){
+  if(emoBuilt)return;emoBuilt=true;
+  $('etabs').innerHTML=ETABS.map((e,i)=>`<button type="button" data-g="${i}">${e}</button>`).join('');
+  $('egrid').innerHTML=EMO.map((g,i)=>`<section id="eg${i}"><div class="g">${g.split(' ').map(e=>`<button type="button">${e}</button>`).join('')}</div></section>`).join('');
+}
+function openEmo(){
+  if(document.activeElement)document.activeElement.blur();
+  buildEmo();$('emo').classList.add('on');
+  requestAnimationFrame(()=>document.documentElement.style.setProperty('--ekb',$('emo').offsetHeight+'px'));
+  markTab();
+}
+function closeEmo(){$('emo').classList.remove('on');document.documentElement.style.setProperty('--ekb','0px')}
+function markTab(){
+  const g=$('egrid'),top=g.scrollTop+8;let cur=0;
+  g.querySelectorAll('section').forEach((s,i)=>{if(s.offsetTop<=top)cur=i});
+  $('etabs').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===cur));
+}
+$('eEmoji').onclick=()=>$('emo').classList.contains('on')?closeEmo():openEmo();
+$('etabs').onclick=e=>{const b=e.target.closest('button');if(b){$('egrid').scrollTop=$('eg'+b.dataset.g).offsetTop;markTab()}};
+$('egrid').addEventListener('scroll',markTab,{passive:true});
+$('egrid').onclick=e=>{const b=e.target.closest('.g button');if(!b)return;ed.emoji=b.textContent;$('eEmoji').textContent=ed.emoji;closeEmo()};
+
+
+/* ---------- GitHub storage: one JSON file in a repository, read on start, written after every change ---------- */
+const GH='ft.gh.v1';
+let gh={token:'',repo:'Ki-reall/My-cash',path:'data/finance.json'},ghSha=null,ghState='off',ghMsg='',pushT=null,pushing=false,again=false;
+try{Object.assign(gh,JSON.parse(localStorage.getItem(GH))||{})}catch(e){}
+const ghOn=()=>!!(gh.token&&gh.repo&&gh.path);
+const b64e=str=>{const b=new TextEncoder().encode(str);let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s)};
+const b64d=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const ghURL=()=>`https://api.github.com/repos/${gh.repo.split('/').map(encodeURIComponent).join('/')}/contents/${gh.path.split('/').map(encodeURIComponent).join('/')}`;
+const ghHead=()=>({'Authorization':'Bearer '+gh.token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});
+function setGh(st,msg){
+  ghState=st;ghMsg=msg||'';const t=T();
+  $('syncVal').textContent=st==='off'?t.syncOff:st==='ok'?t.syncOk:st==='busy'?t.syncing:t.syncErr;
+  $('gState').textContent=st==='err'?ghMsg:st==='ok'?t.syncOk:st==='busy'?t.syncing:'';
+  $('gState').style.color=st==='err'?'var(--red)':'var(--grey)';
+}
+function errText(r){const t=T();return !r?t.syncNet:(r.status===401||r.status===403||r.status===404)?t.syncAuth:t.syncErr+' '+r.status}
+async function pull(){
+  if(!ghOn())return setGh('off');
+  setGh('busy');
+  let r;
+  try{r=await fetch(ghURL()+'?t='+Date.now(),{headers:ghHead(),cache:'no-store'})}catch(e){return setGh('err',errText(null))}
+  if(r.status===404){
+    /* no file yet: is the repository itself reachable? then create the file from what is on the phone */
+    let rr;try{rr=await fetch(`https://api.github.com/repos/${gh.repo}`,{headers:ghHead()})}catch(e){return setGh('err',errText(null))}
+    if(!rr.ok)return setGh('err',errText(rr));
+    ghSha=null;return push();
+  }
+  if(!r.ok)return setGh('err',errText(r));
+  const j=await r.json();ghSha=j.sha;
+  try{
+    const doc=JSON.parse(b64d(j.content||''));
+    tx=doc.transactions||[];adj=doc.adjustments||[];if(doc.categories)cats=doc.categories;
+    if(doc.prefs){Object.assign(prefs,doc.prefs);if(!L[prefs.lang])prefs.lang='en'}
+    {const rev={};for(const[k,v]of Object.entries(CATN.en))rev[v]=k;
+     for(const c of [...cats.income,...cats.expense])if(!('key' in c)&&rev[c.name])c.key=rev[c.name];}
+    saveLocal();applyLang();
+  }catch(e){return setGh('err',T().syncErr+': JSON')}
+  setGh('ok');
+}
+const dirty=v=>{try{v?localStorage.setItem('ft.dirty','1'):localStorage.removeItem('ft.dirty')}catch(e){}};
+const isDirty=()=>{try{return !!localStorage.getItem('ft.dirty')}catch(e){return false}};
+function queuePush(){if(!ghOn())return;dirty(1);clearTimeout(pushT);pushT=setTimeout(push,700);setGh('busy')}
+async function push(){
+  pushT=null;
+  if(!ghOn())return;
+  if(pushing){again=true;return}
+  pushing=true;setGh('busy');
+  const body=()=>JSON.stringify({message:'Update finance data',content:b64e(docJSON()),...(ghSha?{sha:ghSha}:{})});
+  let r;
+  try{
+    r=await fetch(ghURL(),{method:'PUT',headers:{...ghHead(),'Content-Type':'application/json'},body:body()});
+    if(r.status===409||r.status===422){
+      /* file changed elsewhere: take its current version id and write ours on top */
+      const g=await fetch(ghURL()+'?t='+Date.now(),{headers:ghHead(),cache:'no-store'});
+      if(g.ok){ghSha=(await g.json()).sha;r=await fetch(ghURL(),{method:'PUT',headers:{...ghHead(),'Content-Type':'application/json'},body:body()})}
+    }
+  }catch(e){r=null}
+  pushing=false;
+  if(r&&r.ok){ghSha=(await r.json()).content.sha;if(!again)dirty(0);setGh('ok')}else setGh('err',errText(r));
+  if(again){again=false;push()}
+}
+/* settings sheet */
+const ssheet=$('ssheet');
+$('setSync').onclick=()=>{
+  $('gTok').value=gh.token;$('gRepo').value=gh.repo;$('gPath').value=gh.path;
+  $('gOff').hidden=!gh.token;setGh(ghState,ghMsg);
+  veil.classList.add('on');requestAnimationFrame(()=>ssheet.classList.add('on'));
+};
+for(const id of ['gTok','gRepo','gPath'])$(id).addEventListener('focus',()=>{pin();setTimeout(pin,300)});
+$('gSave').onclick=async()=>{
+  if(document.activeElement)document.activeElement.blur();
+  gh={token:$('gTok').value.trim(),repo:$('gRepo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/+$/,''),path:$('gPath').value.trim().replace(/^\/+/,'')||'data/finance.json'};
+  try{localStorage.setItem(GH,JSON.stringify(gh))}catch(e){}
+  $('gOff').hidden=!gh.token;ghSha=null;
+  await pull();
+};
+$('gOff').onclick=()=>{gh.token='';$('gTok').value='';try{localStorage.setItem(GH,JSON.stringify(gh))}catch(e){};$('gOff').hidden=true;setGh('off')};
+/* a phone that comes back online or to the foreground sends what is pending, then reads the latest */
+const sync=()=>{if(!ghOn()||pushing||pushT)return;isDirty()?syncDirty():pull()};
+async function syncDirty(){if(!ghSha){let g;try{g=await fetch(ghURL()+'?t='+Date.now(),{headers:ghHead(),cache:'no-store'})}catch(e){return setGh('err',errText(null))}if(g.ok)ghSha=(await g.json()).sha}push()}
+addEventListener('online',sync);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
+
+/* ---------- page never scrolls; only .scroll areas do ---------- */
+document.addEventListener('touchmove',e=>{
+  if(drag){e.preventDefault();return}
+  let s=e.target.closest('.scroll');
+  while(s){
+    if(s.scrollHeight>s.clientHeight+1||(s.classList.contains('hs')&&s.scrollWidth>s.clientWidth+1))return;
+    s=s.parentElement&&s.parentElement.closest('.scroll');
+  }
+  e.preventDefault();
+},{passive:false});
+const vv=window.visualViewport;
+function pin(){if(scrollX||scrollY)scrollTo(0,0)}
+function fit(){
+  document.documentElement.style.setProperty('--vvh',(vv?vv.height:innerHeight)+'px');
+  pin();
+}
+if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}
+addEventListener('resize',fit);addEventListener('scroll',pin);fit();
+
+applyLang();
+setGh(ghOn()?'busy':'off');sync();
+}
+</script>
+</body>
+</html>
