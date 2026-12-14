@@ -68,8 +68,15 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0;fo
 .list{flex:1;margin-top:12px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:24px 16px 24px;overscroll-behavior:contain}
 .day{font-size:18px;font-weight:600;margin:0 0 24px}
 .day:not(:first-child){margin-top:24px}
-.row{display:flex;align-items:center;gap:14px;min-height:40px}
-.row+.row{margin-top:24px}
+.row{position:relative;z-index:1;display:flex;align-items:center;gap:14px;min-height:40px;background:#fff;touch-action:pan-y;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.swr{position:relative}
+.swr+.swr{margin-top:24px}
+.swr.drag .row{transition:none}
+/* actions revealed by swiping a transaction left: delete, then edit at the edge */
+.acts{position:absolute;top:50%;right:0;transform:translateY(-50%);display:flex;gap:10px;opacity:0;transition:opacity .2s;pointer-events:none}
+.swr.sh .acts{opacity:1;pointer-events:auto}
+.acts .glass{position:static;width:44px;height:44px}
+.acts .glass.del{background-color:rgba(255,193,196,.55)}
 .ico{flex:none;width:40px;height:40px;border-radius:99px;background:var(--field);display:grid;place-items:center;font-size:20px}
 .mid{flex:1;display:flex;flex-direction:column;gap:4px}
 .mid b{font-size:16px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -184,7 +191,7 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0;fo
   .ccard.sel{border-color:transparent}
   .ccard.sel::after{content:"";position:absolute;inset:-.5px;border:2px solid var(--pick);border-radius:20px;pointer-events:none;z-index:2}
   .ccard .ck{flex:none;margin-left:auto;transform:translateY(-3px)}
-  .chip.sel{border-color:var(--pick);color:#000}
+  .chip.sel{border-color:transparent;box-shadow:inset 0 0 0 2px var(--pick);color:#000}
   .glass.plus{background-color:var(--inc)}
   .glass.plus .ok{display:none}
   #cats.ro .glass.plus .ok{display:block}#cats.ro .glass.plus .pl{display:none}
@@ -250,7 +257,7 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0;fo
   @keyframes blink{50%{opacity:0}}
   .proxy{position:absolute;z-index:20;top:calc(var(--st) + 40px);left:16px;width:200px;height:22px;font-size:16px;opacity:0;pointer-events:none;caret-color:transparent;color:transparent}
   #sheet .add{width:100%;margin-top:31px}
-  #sheet.inc .add,#sheet.adj .add{background-color:var(--inc)}#sheet.exp .add{background-color:var(--exp)}
+  #sheet.inc .add,#sheet.adj .add,#sheet.edt .add{background-color:var(--inc)}#sheet.exp .add{background-color:var(--exp)}
   #sheet.adj .noadj{display:none}
   .hint{display:none;align-items:flex-start;gap:6px;margin:-14px 2px 0;font-size:11px;font-weight:500;color:var(--grey);line-height:14px}
   .hint svg{flex:none}
@@ -350,7 +357,10 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0;fo
   <style>
   .cpick{top:calc(var(--st) + 63px);z-index:12;display:flex;flex-direction:column;padding:0;max-height:none;overflow:hidden}
   .cpick .sh-top{flex:none;margin:0 16px}
-  .cpick .clist{margin-top:0;padding:4px 16px calc(24px + var(--sb))}
+  .cpick .clist{margin-top:0;padding:4px 16px calc(120px + var(--sb))}
+  /* Apply floats above the scrolling cards */
+  .cfoot{position:absolute;z-index:3;left:0;right:0;bottom:0;padding:28px 16px calc(16px + var(--sb));background:linear-gradient(rgba(255,255,255,0),#fff 38%);pointer-events:none}
+  .cfoot .btn{width:100%;pointer-events:auto;background-color:var(--inc)}
   .esheet{top:calc(var(--st) + 24px);bottom:var(--ekb,0px);max-height:none;z-index:11;padding-bottom:24px}
   .erow{display:flex;gap:12px}
   .ebtn{flex:none;width:56px;height:56px;border-radius:16px;background:var(--field);font-size:28px;display:grid;place-items:center;line-height:1}
@@ -385,6 +395,7 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0;fo
       </button>
     </div>
     <div class="clist scroll" id="cpList"></div>
+    <div class="cfoot"><button class="btn in" id="cpApply" data-i="apply">Apply</button></div>
   </section>
 
   <section class="sheet esheet scroll" id="esheet" role="dialog" aria-modal="true" aria-labelledby="esTitle">
@@ -446,14 +457,14 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0;fo
 {
 const $=s=>document.getElementById(s);
 const L={
-  en:{sync:'GitHub sync',token:'Access token',repoLab:'Repository',fileLab:'Data file',syncSave:'Save and sync',syncOff:'Off',syncOk:'Synced',syncErr:'Error',syncing:'Syncing…',syncHint:'The token stays only on this phone. Use a fine-grained token with Contents: read and write access to this one repository.',disconnect:'Disconnect',syncAuth:'Token rejected — check it and its access to the repository',syncNet:'No connection — changes are kept on the phone and will sync later',segInc:'Incomes',segExp:'Expenses',incCats:'Incomes category',expCats:'Expenses category',newCat:'New category',editCat:'Edit category',catNameLab:'Emoji and name',catNm:'Name',subcats:'Subcategories',addSub:'Add subcategory',save:'Save',delCat:'Delete category',delTitle:'Delete this category?',delText:'Past transactions will keep its name and emoji.',yesDel:'Yes, delete',uncat:'No category',noMonth:'No transactions this month',adjTitle:'Balance',adjLabel:'Balance adjust',adjHint:'Changing the balance here won’t appear in your transactions',apply:'Apply',month:'Month',name:'English',balance:'My balance',incomes:'Income',spending:'Spending',income:'Income',expense:'Expense',noData:'No data yet',
+  en:{edit:'Edit',saveChanges:'Save changes',delTxTitle:'Delete this transaction?',delTxText:'It will be removed from your history and the balance will be recalculated.',sync:'GitHub sync',token:'Access token',repoLab:'Repository',fileLab:'Data file',syncSave:'Save and sync',syncOff:'Off',syncOk:'Synced',syncErr:'Error',syncing:'Syncing…',syncHint:'The token stays only on this phone. Use a fine-grained token with Contents: read and write access to this one repository.',disconnect:'Disconnect',syncAuth:'Token rejected — check it and its access to the repository',syncNet:'No connection — changes are kept on the phone and will sync later',segInc:'Incomes',segExp:'Expenses',incCats:'Incomes category',expCats:'Expenses category',newCat:'New category',editCat:'Edit category',catNameLab:'Emoji and name',catNm:'Name',subcats:'Subcategories',addSub:'Add subcategory',save:'Save',delCat:'Delete category',delTitle:'Delete this category?',delText:'Past transactions will keep its name and emoji.',yesDel:'Yes, delete',uncat:'No category',noMonth:'No transactions this month',adjTitle:'Balance',adjLabel:'Balance adjust',adjHint:'Changing the balance here won’t appear in your transactions',apply:'Apply',month:'Month',name:'English',balance:'My balance',incomes:'Income',spending:'Spending',income:'Income',expense:'Expense',noData:'No data yet',
     noDataText:'Add your first transaction to start tracking\nyour income and expenses',amount:'Amount',category:'Category',tapSelect:'Tap to select',
     additional:'Additional',today:'Today',note:'Note',add:'Add',done:'Done',settings:'Settings',categories:'Categories',currency:'Currency',
     language:'Language',reset:'Reset data',catName:'Category name',resetTitle:'Reset all data?',
     resetText:'All your transactions will be deleted for good. This can’t be undone.',yesReset:'Yes, reset',no:'No',
     months:['January','February','March','April','May','June','July','August','September','October','November','December'],
     date:(d,m)=>d+' '+m, cur:{RSD:'Serbian dinar',RUB:'Russian ruble',EUR:'Euro',USD:'US dollar',KZT:'Kazakhstani tenge'}},
-  ru:{sync:'Синхронизация с GitHub',token:'Токен доступа',repoLab:'Репозиторий',fileLab:'Файл данных',syncSave:'Сохранить и синхронизировать',syncOff:'Выкл.',syncOk:'Синхронизировано',syncErr:'Ошибка',syncing:'Синхронизация…',syncHint:'Токен хранится только на этом телефоне. Используйте fine-grained токен с доступом Contents: read and write только к этому репозиторию.',disconnect:'Отключить',syncAuth:'Токен не принят — проверьте его и доступ к репозиторию',syncNet:'Нет связи — изменения сохранены на телефоне и отправятся позже',segInc:'Доходы',segExp:'Расходы',incCats:'Категории доходов',expCats:'Категории расходов',newCat:'Новая категория',editCat:'Изменить категорию',catNameLab:'Эмодзи и название',catNm:'Название',subcats:'Подкатегории',addSub:'Добавить подкатегорию',save:'Сохранить',delCat:'Удалить категорию',delTitle:'Удалить категорию?',delText:'В прошлых операциях её название и эмодзи сохранятся.',yesDel:'Да, удалить',uncat:'Без категории',noMonth:'Нет транзакций в этом месяце',adjTitle:'Баланс',adjLabel:'Корректировка баланса',adjHint:'Изменение баланса здесь не отобразится в операциях',apply:'Применить',month:'Месяц',name:'Русский',balance:'Мой баланс',incomes:'Доходы',spending:'Расходы',income:'Доход',expense:'Расход',noData:'Пока нет данных',
+  ru:{edit:'Изменить',saveChanges:'Сохранить изменения',delTxTitle:'Удалить операцию?',delTxText:'Она исчезнет из истории, а баланс пересчитается.',sync:'Синхронизация с GitHub',token:'Токен доступа',repoLab:'Репозиторий',fileLab:'Файл данных',syncSave:'Сохранить и синхронизировать',syncOff:'Выкл.',syncOk:'Синхронизировано',syncErr:'Ошибка',syncing:'Синхронизация…',syncHint:'Токен хранится только на этом телефоне. Используйте fine-grained токен с доступом Contents: read and write только к этому репозиторию.',disconnect:'Отключить',syncAuth:'Токен не принят — проверьте его и доступ к репозиторию',syncNet:'Нет связи — изменения сохранены на телефоне и отправятся позже',segInc:'Доходы',segExp:'Расходы',incCats:'Категории доходов',expCats:'Категории расходов',newCat:'Новая категория',editCat:'Изменить категорию',catNameLab:'Эмодзи и название',catNm:'Название',subcats:'Подкатегории',addSub:'Добавить подкатегорию',save:'Сохранить',delCat:'Удалить категорию',delTitle:'Удалить категорию?',delText:'В прошлых операциях её название и эмодзи сохранятся.',yesDel:'Да, удалить',uncat:'Без категории',noMonth:'Нет транзакций в этом месяце',adjTitle:'Баланс',adjLabel:'Корректировка баланса',adjHint:'Изменение баланса здесь не отобразится в операциях',apply:'Применить',month:'Месяц',name:'Русский',balance:'Мой баланс',incomes:'Доходы',spending:'Расходы',income:'Доход',expense:'Расход',noData:'Пока нет данных',
     noDataText:'Добавьте первую операцию, чтобы начать\nотслеживать доходы и расходы',amount:'Сумма',category:'Категория',tapSelect:'Выбрать',
     additional:'Дополнительно',today:'Сегодня',note:'Заметка',add:'Добавить',done:'Готово',settings:'Настройки',categories:'Категории',currency:'Валюта',
     language:'Язык',reset:'Сбросить данные',catName:'Название категории',resetTitle:'Сбросить все данные?',
@@ -461,7 +472,7 @@ const L={
     months:['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'],
     wheel:['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'],
     date:(d,m)=>d+' '+m, cur:{RSD:'Сербский динар',RUB:'Российский рубль',EUR:'Евро',USD:'Доллар США',KZT:'Казахстанский тенге'}},
-  sr:{sync:'GitHub sinhronizacija',token:'Pristupni token',repoLab:'Repozitorijum',fileLab:'Fajl sa podacima',syncSave:'Sačuvaj i sinhronizuj',syncOff:'Isključeno',syncOk:'Sinhronizovano',syncErr:'Greška',syncing:'Sinhronizacija…',syncHint:'Token ostaje samo na ovom telefonu. Koristite fine-grained token sa pristupom Contents: read and write samo za ovaj repozitorijum.',disconnect:'Isključi',syncAuth:'Token nije prihvaćen — proverite ga i pristup repozitorijumu',syncNet:'Nema veze — izmene su sačuvane na telefonu i biće poslate kasnije',segInc:'Prihodi',segExp:'Rashodi',incCats:'Kategorije prihoda',expCats:'Kategorije rashoda',newCat:'Nova kategorija',editCat:'Izmeni kategoriju',catNameLab:'Emodži i naziv',catNm:'Naziv',subcats:'Potkategorije',addSub:'Dodaj potkategoriju',save:'Sačuvaj',delCat:'Obriši kategoriju',delTitle:'Obrisati kategoriju?',delText:'Prethodne transakcije zadržaće njen naziv i emodži.',yesDel:'Da, obriši',uncat:'Bez kategorije',noMonth:'Nema transakcija u ovom mesecu',adjTitle:'Stanje',adjLabel:'Korekcija stanja',adjHint:'Izmena stanja ovde se neće prikazati u transakcijama',apply:'Primeni',month:'Mesec',name:'Srpski',balance:'Moje stanje',incomes:'Prihodi',spending:'Rashodi',income:'Prihod',expense:'Rashod',noData:'Još nema podataka',
+  sr:{edit:'Izmeni',saveChanges:'Sačuvaj izmene',delTxTitle:'Obrisati transakciju?',delTxText:'Biće uklonjena iz istorije, a stanje će se preračunati.',sync:'GitHub sinhronizacija',token:'Pristupni token',repoLab:'Repozitorijum',fileLab:'Fajl sa podacima',syncSave:'Sačuvaj i sinhronizuj',syncOff:'Isključeno',syncOk:'Sinhronizovano',syncErr:'Greška',syncing:'Sinhronizacija…',syncHint:'Token ostaje samo na ovom telefonu. Koristite fine-grained token sa pristupom Contents: read and write samo za ovaj repozitorijum.',disconnect:'Isključi',syncAuth:'Token nije prihvaćen — proverite ga i pristup repozitorijumu',syncNet:'Nema veze — izmene su sačuvane na telefonu i biće poslate kasnije',segInc:'Prihodi',segExp:'Rashodi',incCats:'Kategorije prihoda',expCats:'Kategorije rashoda',newCat:'Nova kategorija',editCat:'Izmeni kategoriju',catNameLab:'Emodži i naziv',catNm:'Naziv',subcats:'Potkategorije',addSub:'Dodaj potkategoriju',save:'Sačuvaj',delCat:'Obriši kategoriju',delTitle:'Obrisati kategoriju?',delText:'Prethodne transakcije zadržaće njen naziv i emodži.',yesDel:'Da, obriši',uncat:'Bez kategorije',noMonth:'Nema transakcija u ovom mesecu',adjTitle:'Stanje',adjLabel:'Korekcija stanja',adjHint:'Izmena stanja ovde se neće prikazati u transakcijama',apply:'Primeni',month:'Mesec',name:'Srpski',balance:'Moje stanje',incomes:'Prihodi',spending:'Rashodi',income:'Prihod',expense:'Rashod',noData:'Još nema podataka',
     noDataText:'Dodajte prvu transakciju da biste počeli\nda pratite prihode i rashode',amount:'Iznos',category:'Kategorija',tapSelect:'Izaberite',
     additional:'Dodatno',today:'Danas',note:'Beleška',add:'Dodaj',done:'Gotovo',settings:'Podešavanja',categories:'Kategorije',currency:'Valuta',
     language:'Jezik',reset:'Resetuj podatke',catName:'Naziv kategorije',resetTitle:'Resetovati sve podatke?',
@@ -469,7 +480,7 @@ const L={
     months:['januar','februar','mart','april','maj','jun','jul','avgust','septembar','oktobar','novembar','decembar'],
     wheel:['Januar','Februar','Mart','April','Maj','Jun','Jul','Avgust','Septembar','Oktobar','Novembar','Decembar'],
     date:(d,m)=>d+'. '+m, cur:{RSD:'Srpski dinar',RUB:'Ruska rublja',EUR:'Evro',USD:'Američki dolar',KZT:'Kazahstanski tenge'}},
-  es:{sync:'Sincronización con GitHub',token:'Token de acceso',repoLab:'Repositorio',fileLab:'Archivo de datos',syncSave:'Guardar y sincronizar',syncOff:'Desactivado',syncOk:'Sincronizado',syncErr:'Error',syncing:'Sincronizando…',syncHint:'El token solo se guarda en este teléfono. Usa un token fine-grained con acceso Contents: read and write solo a este repositorio.',disconnect:'Desconectar',syncAuth:'Token rechazado: revísalo y su acceso al repositorio',syncNet:'Sin conexión: los cambios se guardan en el teléfono y se enviarán después',segInc:'Ingresos',segExp:'Gastos',incCats:'Categorías de ingresos',expCats:'Categorías de gastos',newCat:'Nueva categoría',editCat:'Editar categoría',catNameLab:'Emoji y nombre',catNm:'Nombre',subcats:'Subcategorías',addSub:'Añadir subcategoría',save:'Guardar',delCat:'Eliminar categoría',delTitle:'¿Eliminar esta categoría?',delText:'Las transacciones anteriores conservarán su nombre y emoji.',yesDel:'Sí, eliminar',uncat:'Sin categoría',noMonth:'No hay transacciones este mes',adjTitle:'Saldo',adjLabel:'Ajuste de saldo',adjHint:'El ajuste del saldo no aparecerá en tus transacciones',apply:'Aplicar',month:'Mes',name:'Español',balance:'Mi saldo',incomes:'Ingresos',spending:'Gastos',income:'Ingreso',expense:'Gasto',noData:'Aún no hay datos',
+  es:{edit:'Editar',saveChanges:'Guardar cambios',delTxTitle:'¿Eliminar esta transacción?',delTxText:'Se quitará del historial y el saldo se recalculará.',sync:'Sincronización con GitHub',token:'Token de acceso',repoLab:'Repositorio',fileLab:'Archivo de datos',syncSave:'Guardar y sincronizar',syncOff:'Desactivado',syncOk:'Sincronizado',syncErr:'Error',syncing:'Sincronizando…',syncHint:'El token solo se guarda en este teléfono. Usa un token fine-grained con acceso Contents: read and write solo a este repositorio.',disconnect:'Desconectar',syncAuth:'Token rechazado: revísalo y su acceso al repositorio',syncNet:'Sin conexión: los cambios se guardan en el teléfono y se enviarán después',segInc:'Ingresos',segExp:'Gastos',incCats:'Categorías de ingresos',expCats:'Categorías de gastos',newCat:'Nueva categoría',editCat:'Editar categoría',catNameLab:'Emoji y nombre',catNm:'Nombre',subcats:'Subcategorías',addSub:'Añadir subcategoría',save:'Guardar',delCat:'Eliminar categoría',delTitle:'¿Eliminar esta categoría?',delText:'Las transacciones anteriores conservarán su nombre y emoji.',yesDel:'Sí, eliminar',uncat:'Sin categoría',noMonth:'No hay transacciones este mes',adjTitle:'Saldo',adjLabel:'Ajuste de saldo',adjHint:'El ajuste del saldo no aparecerá en tus transacciones',apply:'Aplicar',month:'Mes',name:'Español',balance:'Mi saldo',incomes:'Ingresos',spending:'Gastos',income:'Ingreso',expense:'Gasto',noData:'Aún no hay datos',
     noDataText:'Añade tu primera transacción para empezar\na controlar tus ingresos y gastos',amount:'Importe',category:'Categoría',tapSelect:'Toca para elegir',
     additional:'Adicional',today:'Hoy',note:'Nota',add:'Añadir',done:'Listo',settings:'Ajustes',categories:'Categorías',currency:'Moneda',
     language:'Idioma',reset:'Restablecer datos',catName:'Nombre de categoría',resetTitle:'¿Restablecer todos los datos?',
@@ -545,6 +556,8 @@ function applyLang(){
 
 /* ---------- home ---------- */
 const dayLabel=k=>{const t=T();if(k===today())return t.today;const [y,m,d]=k.split('-').map(Number);return t.date(d,t.months[m-1])+(y!==new Date().getFullYear()?' '+y:'')};
+const ICDEL='<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#ff4a4a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.5h13M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5.5 5.5l.7 10.2a1.5 1.5 0 0 0 1.5 1.3h4.6a1.5 1.5 0 0 0 1.5-1.3l.7-10.2M8.5 9v5M11.5 9v5"/></svg>';
+const ICEDIT='<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.6 3.4a1.9 1.9 0 0 1 2.7 2.7L7 15.4l-3.5.9.9-3.5z"/><path d="M12 5l3 3"/></svg>';
 function render(){
   if(ghOn()&&!loaded){
     for(const id of ['bal','totIn','totEx'])$(id).textContent='…';
@@ -574,7 +587,7 @@ function render(){
     const c=t.cat?(findCat(t.cat.id)||t.cat):null;
     const line=t.sub&&t.note?`${t.sub} (${t.note})`:t.sub?t.sub:t.note?`(${t.note})`:'';
     const sub=line?`<i>${esc(line)}</i>`:'';
-    html+=`<div class="row"><div class="ico">${esc(c?c.emoji:'🏷️')}</div><div class="mid"><b>${esc(c?catLabel(c):T().uncat)}</b>${sub}</div><div class="sum${t.type==='income'?' in':''}">${t.type==='income'?'+':'-'}${fmt(t.amount)} ${esc(sym())}</div></div>`;
+    html+=`<div class="swr" data-id="${esc(t.id)}"><div class="acts"><button class="glass del" data-act="del" aria-label="Delete">${ICDEL}</button><button class="glass" data-act="edit" aria-label="Edit">${ICEDIT}</button></div><div class="row"><div class="ico">${esc(c?c.emoji:'🏷️')}</div><div class="mid"><b>${esc(c?catLabel(c):T().uncat)}</b>${sub}</div><div class="sum${t.type==='income'?' in':''}">${t.type==='income'?'+':'-'}${fmt(t.amount)} ${esc(sym())}</div></div></div>`;
   }
   $('list').innerHTML=html;
 }
@@ -610,9 +623,10 @@ function setAmount(raw){
 amt.addEventListener('input',()=>setAmount(amt.value));
 $('amtFld').addEventListener('click',()=>amt.focus());
 
-const dateText=()=>{const n=new Date(),t=T();return (sel.m===n.getMonth()&&sel.d===n.getDate())?t.today:t.date(sel.d,t.months[sel.m])};
+const dateText=()=>{const n=new Date(),t=T();if(editYear&&editYear!==n.getFullYear())return t.date(sel.d,t.months[sel.m])+' '+editYear;return (sel.m===n.getMonth()&&sel.d===n.getDate())?t.today:t.date(sel.d,t.months[sel.m])};
+let editId=null,editYear=null;
 function openAdd(type){
-  mode=type;const t=T();
+  mode=type;editId=null;editYear=null;const t=T();
   sheet.className='sheet scroll '+({income:'inc',expense:'exp',adjust:'adj'}[type]);
   $('shTitle').textContent=type==='adjust'?t.adjTitle:t[type];
   $('amtLab').textContent=type==='adjust'?t.adjLabel:t.amount;
@@ -664,6 +678,17 @@ note.addEventListener('input',showNote);
 note.addEventListener('focus',()=>{noteView.classList.add('on');showNote()});
 note.addEventListener('blur',()=>{noteView.classList.remove('on');showNote()});
 
+function openEdit(id){
+  const o=tx.find(x=>x.id===id);if(!o)return;
+  openAdd(o.type);const t=T();
+  editId=o.id;editYear=+o.date.slice(0,4);
+  sheet.classList.add('edt');
+  $('shTitle').textContent=t.edit;
+  $('add').innerHTML=`<span>${esc(t.saveChanges)}</span>`;
+  selCat=o.cat?(findCat(o.cat.id)||o.cat):null;selSub=o.sub||null;showCat();
+  setAmount(String(o.amount));note.value=o.note||'';showNote();
+  sel={m:+o.date.slice(5,7)-1,d:+o.date.slice(8,10)};$('dateTxt').textContent=dateText();
+}
 $('add').onclick=()=>{
   if(mode==='adjust'){
     const d=value-balance();
@@ -671,6 +696,12 @@ $('add').onclick=()=>{
     save();render();closeAll();return;
   }
   if(!value||!selCat)return;
+  const catSnap={id:selCat.id,emoji:selCat.emoji,name:selCat.name,key:selCat.key||null};
+  if(editId){
+    const o=tx.find(x=>x.id===editId);
+    if(o)Object.assign(o,{amount:value,date:editYear+'-'+pad(sel.m+1)+'-'+pad(sel.d),note:note.value.trim(),cat:catSnap,sub:selSub||null});
+    save();render();closeAll();return;
+  }
   const y=new Date().getFullYear();
   tx.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),type:mode,amount:value,
     date:y+'-'+pad(sel.m+1)+'-'+pad(sel.d),note:note.value.trim(),
@@ -787,25 +818,28 @@ const cardHTML=(c,selId,selS)=>`<div class="ccard${c.id===selId?' sel':''}" data
 
 /* picker sheet from the add sheet */
 const csheet=$('csheet');
+let pCat=null,pSub=null; /* choice inside the picker, applied only by the button */
 function openPicker(){
   if(document.activeElement)document.activeElement.blur();
-  closeWheel(true);
+  closeWheel(true);pCat=selCat;pSub=selSub;
   $('csTitle').textContent=mode==='income'?T().incCats:T().expCats;
   drawPicker();$('cpList').scrollTop=0;
   csheet.classList.add('on');
 }
-function drawPicker(){$('cpList').innerHTML=cats[mode].map(c=>cardHTML(c,selCat&&selCat.id,selSub)).join('')}
+function drawPicker(){$('cpList').innerHTML=cats[mode].map(c=>cardHTML(c,pCat&&pCat.id,pSub)).join('');$('cpApply').disabled=!pCat}
 $('catFld').onclick=openPicker;
 $('csClose').onclick=()=>csheet.classList.remove('on');
 $('cpList').onclick=e=>{
   const card=e.target.closest('.ccard');if(!card)return;
   const c=cats[mode].find(x=>x.id===card.dataset.id);if(!c)return;
   const chip=e.target.closest('.chip');
-  if(chip){const s=chip.dataset.sub;const same=selCat&&selCat.id===c.id&&selSub===s;selCat=c;selSub=same?null:s}
-  else{selCat=c;selSub=null}
-  drawPicker();showCat();
-  if((chip&&selSub)||!c.subs.length)setTimeout(()=>csheet.classList.remove('on'),220);
+  if(chip){const s=chip.dataset.sub;const same=pCat&&pCat.id===c.id&&pSub===s;pCat=c;pSub=same?null:s}
+  else if(!(pCat&&pCat.id===c.id)){pCat=c;pSub=null}
+  const st=$('cpList').scrollTop,sl=chip?chip.parentElement.scrollLeft:0;
+  drawPicker();$('cpList').scrollTop=st;
+  if(chip){const row=$('cpList').querySelector(`.ccard[data-id="${CSS.escape(c.id)}"] .chips`);if(row)row.scrollLeft=sl}
 };
+$('cpApply').onclick=()=>{if(!pCat)return;selCat=pCat;selSub=pSub;showCat();csheet.classList.remove('on')};
 
 /* categories screen */
 let catType='expense';
@@ -1001,7 +1035,7 @@ async function push(){
     }
   }catch(e){r=null}
   pushing=false;
-  if(r&&r.ok){ghSha=(await r.json()).content.sha;loaded=true;if(!again)dirty(0);setGh('ok');render()}else{dirty(1);setGh('err',errText(r))}
+  if(r&&r.ok){ghSha=(await r.json()).content.sha;const was=loaded;loaded=true;if(!again)dirty(0);setGh('ok');if(!was)render()}else{dirty(1);setGh('err',errText(r))}
   if(again){again=false;push()}
 }
 /* settings sheet */
@@ -1037,9 +1071,46 @@ document.addEventListener('visibilitychange',()=>{
   else if(pushT){clearTimeout(pushT);dirty(1);push()}
 });
 
+
+/* ---------- swipe a transaction left for delete / edit ---------- */
+const listEl=$('list'),OPEN=-108;let sw=null,openRow=null;
+const setX=(w,x)=>{w.querySelector('.row').style.transform=x?`translateX(${x}px)`:'';w.classList.toggle('sh',!!x)};
+function closeRow(){if(openRow){setX(openRow,0);openRow=null}}
+listEl.addEventListener('pointerdown',e=>{
+  const w=e.target.closest('.swr');
+  if(openRow&&openRow!==w)closeRow();
+  if(!w||e.target.closest('.acts'))return;
+  sw={w,x0:e.clientX,y0:e.clientY,base:w===openRow?OPEN:0,dir:null,x:0};
+});
+addEventListener('pointermove',e=>{
+  if(!sw)return;
+  const dx=e.clientX-sw.x0,dy=e.clientY-sw.y0;
+  if(!sw.dir){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;sw.dir=Math.abs(dx)>Math.abs(dy)?'h':'v';if(sw.dir==='h')sw.w.classList.add('drag')}
+  if(sw.dir!=='h')return;
+  let x=sw.base+dx;if(x>0)x=x/4;if(x<OPEN)x=OPEN+(x-OPEN)/3;
+  sw.x=x;setX(sw.w,x);
+});
+const swEnd=()=>{
+  if(!sw)return;const s=sw;sw=null;
+  if(s.dir!=='h')return;
+  s.w.classList.remove('drag');
+  if(s.x<OPEN/2){setX(s.w,OPEN);openRow=s.w}else{setX(s.w,0);if(openRow===s.w)openRow=null}
+  swipedAt=Date.now();
+};
+let swipedAt=0;
+addEventListener('pointerup',swEnd);addEventListener('pointercancel',swEnd);
+listEl.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');
+  if(!b){if(Date.now()-swipedAt>300)closeRow();return}
+  const id=b.closest('.swr').dataset.id;closeRow();
+  if(b.dataset.act==='edit')openEdit(id);
+  else{const t=T();ask(t.delTxTitle,t.delTxText,t.yesDel,()=>{tx=tx.filter(x=>x.id!==id);save();render();closeAll()})}
+});
+listEl.addEventListener('scroll',closeRow,{passive:true});
+
 /* ---------- page never scrolls; only .scroll areas do ---------- */
 document.addEventListener('touchmove',e=>{
-  if(drag){e.preventDefault();return}
+  if(drag||(sw&&sw.dir==='h')){e.preventDefault();return}
   let s=e.target.closest('.scroll');
   while(s){
     if(s.scrollHeight>s.clientHeight+1||(s.classList.contains('hs')&&s.scrollWidth>s.clientWidth+1))return;
