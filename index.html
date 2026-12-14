@@ -68,7 +68,7 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0;fo
 .list{flex:1;margin-top:12px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:24px 16px 24px;overscroll-behavior:contain}
 .day{font-size:18px;font-weight:600;margin:0 0 24px}
 .day:not(:first-child){margin-top:24px}
-.row{position:relative;z-index:1;display:flex;align-items:center;gap:14px;min-height:40px;background:#fff;touch-action:pan-y;will-change:transform}
+.row{position:relative;z-index:1;display:flex;align-items:center;gap:14px;min-height:40px;touch-action:pan-y;will-change:transform}
 .swr{position:relative}
 .swr+.swr{margin-top:24px}
 /* actions revealed by swiping a transaction left: delete, then edit at the edge */
@@ -1109,6 +1109,23 @@ function fly(ch,x0,y0,x1,y1,opt){
   a.onfinish=()=>f.remove();
   return a;
 }
+/* a gold coin drawn in SVG, so it is gold on every phone */
+const COIN='<svg width="30" height="30" viewBox="0 0 30 30"><defs><radialGradient id="cg" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#fff6b8"/><stop offset=".35" stop-color="#ffd447"/><stop offset=".8" stop-color="#e8a412"/><stop offset="1" stop-color="#b87a08"/></radialGradient><linearGradient id="cr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#a86d05"/></linearGradient></defs><circle cx="15" cy="15" r="14" fill="url(#cr)"/><circle cx="15" cy="15" r="11.2" fill="url(#cg)"/><circle cx="15" cy="15" r="8.4" fill="none" stroke="#c98a0c" stroke-width="1.2" opacity=".7"/><path d="M11.5 10.5c1.8-1.8 5.2-1.8 7 0" stroke="#fff8cf" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".85"/></svg>';
+/* falls from above the screen with gravity, spinning like a flipped coin, into the card */
+function dropCoin(x0,y0,x1,y1,delay,dur){
+  const f=document.createElement('span');
+  f.innerHTML=COIN;f.setAttribute('aria-hidden','true');
+  f.style.cssText='position:absolute;z-index:60;left:0;top:0;width:30px;height:30px;pointer-events:none;will-change:transform,opacity;filter:drop-shadow(0 3px 4px rgba(150,100,0,.25))';
+  $('app').appendChild(f);
+  const N=12,spin=540+Math.random()*540,tilt=(Math.random()-.5)*60,frames=[];
+  for(let i=0;i<=N;i++){
+    const k=i/N,g=k*k,x=x0+(x1-x0)*(1-Math.pow(1-k,1.6)),y=y0+(y1-y0)*g;
+    const sc=1-.35*k;
+    frames.push({transform:`translate(${x-15}px,${y-15}px) perspective(300px) rotateY(${spin*k}deg) rotate(${tilt*k}deg) scale(${sc})`,opacity:k>.92?1-(k-.92)/.08*.7:1});
+  }
+  const a=f.animate(frames,{duration:dur,delay,easing:'linear',fill:'both'});
+  a.onfinish=()=>f.remove();
+}
 const centerOf=el=>{const r=el.getBoundingClientRect(),a=$('app').getBoundingClientRect();return [r.left-a.left+r.width/2,r.top-a.top+r.height/2]};
 const bump=(el,at)=>setTimeout(()=>el.animate([{transform:'scale(1)'},{transform:'scale(1.045)'},{transform:'scale(1)'}],{duration:260,easing:'ease-out'}),at);
 function celebrate(type,b,a){
@@ -1120,12 +1137,11 @@ function celebrate(type,b,a){
     else rollNum($('totEx'),b.exp,a.exp,quiet?1:1300);
     if(quiet)return;
     if(type==='income'){
-      const card=$('totIn').closest('.card'),[tx1,ty1]=centerOf(card.querySelector('img')),[sx,sy]=centerOf(document.querySelector('.btn.in'));
+      const card=$('totIn').closest('.card'),[tx1,ty1]=centerOf(card.querySelector('img'));
       for(let i=0;i<9;i++){
-        const d=i*85;
-        fly('🪙',sx+(Math.random()-.5)*90,sy+(Math.random()-.5)*20,tx1+(Math.random()-.5)*14,ty1+(Math.random()-.5)*10,
-          {size:28,s0:.7,s1:.55,rot:(Math.random()-.5)*540,bend:(Math.random()-.5)*120,lift:60+Math.random()*80,dur:720+Math.random()*120,delay:d,endOp:.2});
-        bump(card,d+760);
+        const d=i*80,dur=820+Math.random()*160;
+        dropCoin(tx1+(Math.random()-.5)*220,-40-Math.random()*60,tx1+(Math.random()-.5)*14,ty1-4+(Math.random()-.5)*8,d,dur);
+        bump(card,d+dur-40);
       }
     }else{
       const card=$('totEx').closest('.card'),[x0,y0]=centerOf(card.querySelector('img'));
