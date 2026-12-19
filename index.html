@@ -271,7 +271,7 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0;fo
   .wh-top{display:flex;justify-content:space-between;align-items:center;height:44px}
   .wh-top span{font-size:16px;font-weight:600}
   .wh-top button{font-size:16px;font-weight:600;padding:10px 0 10px 16px}
-  .drums{position:relative;display:grid;grid-template-columns:1fr 1.6fr;gap:8px;height:200px;overflow:hidden}
+  .drums{position:relative;display:grid;grid-template-columns:.8fr 1.6fr 1fr;gap:8px;height:200px;overflow:hidden}
   .drums::before{content:"";position:absolute;left:0;right:0;top:80px;height:40px;border-radius:12px;background:var(--field);pointer-events:none}
   .drum{position:relative;overflow-x:hidden;overflow-y:scroll;touch-action:pan-y;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;padding:80px 0;
     -webkit-mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent);mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent)}
@@ -330,7 +330,7 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0;fo
 
   <div class="wheel" id="wheel" aria-label="Choose date">
     <div class="wh-top"><span id="whYear"></span><button id="whDone" type="button" data-i="done">Done</button></div>
-    <div class="drums"><div class="drum scroll" id="dDay"></div><div class="drum scroll" id="dMon"></div></div>
+    <div class="drums"><div class="drum scroll" id="dDay"></div><div class="drum scroll" id="dMon"></div><div class="drum scroll" id="dYear"></div></div>
   </div>
 
   <section class="sheet" id="pick" role="dialog" aria-modal="true" aria-labelledby="pkTitle">
@@ -600,7 +600,8 @@ $('back').onclick=()=>{$('settings').hidden=true;$('home').hidden=false};
 
 /* ---------- overlays ---------- */
 const veil=$('veil'),sheet=$('sheet'),pick=$('pick'),modal=$('confirm'),wheel=$('wheel'),amt=$('amt'),note=$('note');
-let mode='expense',value=0,sel={m:0,d:1};
+let mode='expense',value=0,sel={y:new Date().getFullYear(),m:0,d:1};
+const MAXY=2035;
 function closeAll(){
   if(document.activeElement)document.activeElement.blur();
   closeWheel(true);
@@ -625,7 +626,9 @@ function setAmount(raw){
 amt.addEventListener('input',()=>setAmount(amt.value));
 $('amtFld').addEventListener('click',()=>amt.focus());
 
-const dateText=()=>{const n=new Date(),t=T();if(editYear&&editYear!==n.getFullYear())return t.date(sel.d,t.months[sel.m])+' '+editYear;return (sel.m===n.getMonth()&&sel.d===n.getDate())?t.today:t.date(sel.d,t.months[sel.m])};
+const dateText=()=>{const n=new Date(),t=T();
+  if(sel.y===n.getFullYear()&&sel.m===n.getMonth()&&sel.d===n.getDate())return t.today;
+  return t.date(sel.d,t.months[sel.m])+(sel.y!==n.getFullYear()?' '+sel.y:'')};
 let editId=null,editYear=null;
 function openAdd(type){
   mode=type;editId=null;editYear=null;const t=T();
@@ -635,7 +638,7 @@ function openAdd(type){
   const ic={income:'<path d="M10 4v12M4 10h12"/>',expense:'<path d="M4 10h12"/>'}[type];
   $('add').innerHTML=(ic?`<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round">${ic}</svg>`:'')+`<span>${esc(type==='adjust'?t.apply:t.add)}</span>`;
   selCat=null;selSub=null;showCat();setAmount(type==='adjust'?String(Math.max(0,balance())):'');note.value='';showNote();
-  const n=new Date();sel={m:n.getMonth(),d:n.getDate()};
+  const n=new Date();sel={y:n.getFullYear(),m:n.getMonth(),d:n.getDate()};
   $('dateTxt').textContent=dateText();
   sheet.scrollTop=0;
   veil.classList.add('on');
@@ -689,7 +692,7 @@ function openEdit(id){
   $('add').innerHTML=`<span>${esc(t.saveChanges)}</span>`;
   selCat=o.cat?(findCat(o.cat.id)||o.cat):null;selSub=o.sub||null;showCat();
   setAmount(String(o.amount));note.value=o.note||'';showNote();
-  sel={m:+o.date.slice(5,7)-1,d:+o.date.slice(8,10)};$('dateTxt').textContent=dateText();
+  sel={y:+o.date.slice(0,4),m:+o.date.slice(5,7)-1,d:+o.date.slice(8,10)};$('dateTxt').textContent=dateText();
 }
 $('add').onclick=()=>{
   if(mode==='adjust'){
@@ -701,11 +704,11 @@ $('add').onclick=()=>{
   const catSnap={id:selCat.id,emoji:selCat.emoji,name:selCat.name,key:selCat.key||null};
   if(editId){
     const o=tx.find(x=>x.id===editId);
-    if(o)Object.assign(o,{amount:value,date:editYear+'-'+pad(sel.m+1)+'-'+pad(sel.d),note:note.value.trim(),cat:catSnap,sub:selSub||null});
+    if(o)Object.assign(o,{amount:value,date:sel.y+'-'+pad(sel.m+1)+'-'+pad(sel.d),note:note.value.trim(),cat:catSnap,sub:selSub||null});
     save();render();closeAll();return;
   }
   const before=snap();
-  const y=new Date().getFullYear();
+  const y=sel.y;
   tx.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),type:mode,amount:value,
     date:y+'-'+pad(sel.m+1)+'-'+pad(sel.d),note:note.value.trim(),
     cat:selCat?{id:selCat.id,emoji:selCat.emoji,name:selCat.name,key:selCat.key||null}:null,sub:selSub||null,created:Date.now()});
@@ -713,8 +716,15 @@ $('add').onclick=()=>{
 };
 
 /* date wheel: day + month, current year, vertical only */
-const dDay=$('dDay'),dMon=$('dMon'),ROW=40;
-const dim=m=>new Date(new Date().getFullYear(),m+1,0).getDate();
+const dDay=$('dDay'),dMon=$('dMon'),dYear=$('dYear'),ROW=40;
+const dim=m=>new Date(sel.y,m+1,0).getDate();
+let years=[];
+function fillYears(){
+  const now=new Date().getFullYear(),first=tx.reduce((a,t)=>Math.min(a,+t.date.slice(0,4)),now);
+  const y0=Math.min(first,now-5,sel.y),y1=Math.max(MAXY,sel.y);
+  years=[];for(let y=y0;y<=y1;y++)years.push(y);
+  dYear.innerHTML=years.map(y=>`<div>${y}</div>`).join('');
+}
 function fillDays(){
   const n=dim(sel.m);if(sel.d>n)sel.d=n;
   if(dDay.children.length!==n)dDay.innerHTML=Array.from({length:n},(_,i)=>`<div>${i+1}</div>`).join('');
@@ -724,22 +734,36 @@ function paint(drum){
   [...drum.children].forEach((el,i)=>{const d=Math.abs(i-c);el.classList.toggle('sel',d<.5);el.classList.toggle('far',d>=1.5)});
 }
 function snap(drum,idx,smooth){drum.scrollTo({top:idx*ROW,left:0,behavior:smooth?'smooth':'auto'});paint(drum)}
+function place(drum,idx){
+  const go=()=>{drum.style.scrollSnapType='none';drum.scrollTop=idx*ROW;paint(drum);requestAnimationFrame(()=>{drum.scrollTop=idx*ROW;drum.style.scrollSnapType='';paint(drum)})};
+  go();drum._t0=Date.now();
+  setTimeout(()=>{if(Date.now()-(drum._touch||0)>400&&Math.round(drum.scrollTop/ROW)!==idx)go()},140);
+  setTimeout(()=>{if(Date.now()-(drum._touch||0)>400&&Math.round(drum.scrollTop/ROW)!==idx)go()},360);
+}
 let tD,tM;
 dDay.addEventListener('scroll',()=>{dDay.scrollLeft=0;paint(dDay);clearTimeout(tD);tD=setTimeout(()=>{
   sel.d=Math.min(dim(sel.m),Math.round(dDay.scrollTop/ROW)+1);$('dateTxt').textContent=dateText()},90)},{passive:true});
 dMon.addEventListener('scroll',()=>{dMon.scrollLeft=0;paint(dMon);clearTimeout(tM);tM=setTimeout(()=>{
   const m=Math.round(dMon.scrollTop/ROW);if(m!==sel.m){sel.m=m;fillDays();snap(dDay,sel.d-1)}
   $('dateTxt').textContent=dateText()},90)},{passive:true});
+let tY;
+dYear.addEventListener('scroll',()=>{dYear.scrollLeft=0;paint(dYear);clearTimeout(tY);tY=setTimeout(()=>{
+  const y=years[Math.min(years.length-1,Math.max(0,Math.round(dYear.scrollTop/ROW)))];
+  if(y&&y!==sel.y){sel.y=y;const n=dim(sel.m);fillDays();if(dDay.children.length!==n)place(dDay,sel.d-1)}
+  $('dateTxt').textContent=dateText()},90)},{passive:true});
+dYear.addEventListener('click',e=>{const i=[...dYear.children].indexOf(e.target);if(i>=0)snap(dYear,i,true)});
+for(const d of [dDay,dMon,dYear]){d.addEventListener('touchstart',()=>{d._touch=Date.now()},{passive:true});d.addEventListener('wheel',()=>{d._touch=Date.now()},{passive:true})}
 dDay.addEventListener('click',e=>{const i=[...dDay.children].indexOf(e.target);if(i>=0)snap(dDay,i,true)});
 dMon.addEventListener('click',e=>{const i=[...dMon.children].indexOf(e.target);if(i>=0)snap(dMon,i,true)});
 
 function openWheel(){
   if(document.activeElement)document.activeElement.blur();
-  $('whYear').textContent=new Date().getFullYear();
-  fillDays();wheel.classList.add('on');
+  $('whYear').textContent='';
+  fillYears();fillDays();wheel.classList.add('on');
+  place(dMon,sel.m);place(dDay,sel.d-1);place(dYear,years.indexOf(sel.y));
   requestAnimationFrame(()=>{
     document.documentElement.style.setProperty('--kb',wheel.offsetHeight+'px');tallOn();
-    snap(dMon,sel.m);snap(dDay,sel.d-1);setTimeout(()=>reveal($('dateBtn')),300);
+    setTimeout(()=>reveal($('dateBtn')),300);
   });
 }
 function closeWheel(silent){
@@ -757,12 +781,14 @@ function openMonths(){
   const start=new Date(y,m-11,1),fy=+first.slice(0,4),fm=+first.slice(5,7)-1;
   let d=new Date(Math.min(start,new Date(fy,fm,1)));
   mItems=[];
-  while(d<=n){mItems.push(d.getFullYear()+'-'+pad(d.getMonth()+1));d=new Date(d.getFullYear(),d.getMonth()+1,1)}
+  const end=new Date(MAXY,11,1);
+  while(d<=end){mItems.push(d.getFullYear()+'-'+pad(d.getMonth()+1));d=new Date(d.getFullYear(),d.getMonth()+1,1)}
   const t=T(),W=t.wheel||t.months;
   dM2.innerHTML=mItems.map(k=>`<div>${esc(W[+k.slice(5)-1]+' '+k.slice(0,4))}</div>`).join('');
   veil.classList.add('on');msheet.classList.add('on');
-  requestAnimationFrame(()=>snap(dM2,Math.max(0,mItems.indexOf(viewYM||nowYM()))));
+  place(dM2,Math.max(0,mItems.indexOf(nowYM())));
 }
+dM2.addEventListener('touchstart',()=>{dM2._touch=Date.now()},{passive:true});
 dM2.addEventListener('scroll',()=>{dM2.scrollLeft=0;paint(dM2)},{passive:true});
 dM2.addEventListener('click',e=>{const i=[...dM2.children].indexOf(e.target);if(i>=0)snap(dM2,i,true)});
 $('mApply').onclick=()=>{
